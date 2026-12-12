@@ -1,0 +1,2858 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>無限強化ローグライク・カードバトル</title>
+<style>
+  :root {
+    --bg: #080d14;
+    --panel: rgba(14, 22, 34, 0.88);
+    --panel-alt: rgba(9, 15, 24, 0.92);
+    --border: #4a5b73;
+    --gold-border: #c89d4c;
+    --gold-light: #f3d285;
+    --text: #f3f7fc;
+    --muted: #a6b5c8;
+    --accent: #4fa3e3;
+    --atk: #d65a5a;
+    --def: #4a90d9;
+    --skill: #3ea882;
+    --special: #9b6fd4;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  body {
+    margin: 0;
+    font-family: 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Meiryo', sans-serif;
+    background:
+      radial-gradient(ellipse at 50% 24%, rgba(36, 98, 126, 0.34) 0%, rgba(12, 20, 32, 0.75) 52%, rgba(5, 8, 14, 0.96) 100%),
+      linear-gradient(180deg, #0b131e 0%, #070b12 100%);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .dungeon-bg {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+  .dungeon-bg svg {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.72;
+  }
+
+  header {
+    background: linear-gradient(180deg, rgba(24, 33, 47, 0.96) 0%, rgba(12, 18, 28, 0.96) 100%);
+    border-bottom: 2px solid #6b5632;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.65), inset 0 -1px 0 rgba(243, 210, 133, 0.25);
+    padding: 6px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .stats {
+    display: flex;
+    gap: 5px;
+    font-weight: 600;
+    font-size: 0.72rem;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .badge {
+    padding: 3px 8px;
+    border-radius: 5px;
+    background: linear-gradient(180deg, rgba(25, 36, 52, 0.95), rgba(13, 19, 29, 0.95));
+    border: 1px solid #485b75;
+    color: #e4edf7;
+    white-space: nowrap;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
+  }
+  .badge-coin {
+    border-color: #9e7b36;
+    color: var(--gold-light);
+    background: linear-gradient(180deg, rgba(52, 40, 18, 0.92), rgba(26, 20, 10, 0.95));
+  }
+  .badge-style {
+    border-color: #6b5791;
+    color: #dfd3f7;
+    background: linear-gradient(180deg, rgba(41, 31, 61, 0.92), rgba(21, 16, 33, 0.95));
+  }
+  .header-actions {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    background: linear-gradient(180deg, #2b384d 0%, #192231 100%);
+    color: var(--text);
+    border: 1px solid #586c8a;
+    padding: 5px 9px;
+    min-height: 32px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: background 0.12s ease, transform 0.1s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+    font-size: 0.75rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.12);
+  }
+  .btn:hover:not(:disabled) {
+    background: linear-gradient(180deg, #364761 0%, #202c3f 100%);
+    border-color: #88a4cc;
+  }
+  .btn:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+  .btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+  }
+  .btn-primary {
+    background: linear-gradient(180deg, #2d659c 0%, #1b4169 100%);
+    border-color: #67a4de;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: linear-gradient(180deg, #3877b5 0%, #214e7d 100%);
+  }
+  .btn-success {
+    background: linear-gradient(180deg, #2c735b 0%, #1a4738 100%);
+    border-color: #5cb898;
+  }
+  .btn-success:hover:not(:disabled) {
+    background: linear-gradient(180deg, #35876b 0%, #205745 100%);
+  }
+  .btn-danger {
+    background: linear-gradient(180deg, #87373e 0%, #521f24 100%);
+    border-color: #c7636c;
+  }
+  .btn-danger:hover:not(:disabled) {
+    background: linear-gradient(180deg, #9c4048 0%, #61252b 100%);
+  }
+  .btn-warn {
+    background: linear-gradient(180deg, #8c6623 0%, #573e12 100%);
+    border-color: #d9a748;
+    color: #fff3d1;
+  }
+  .btn-warn:hover:not(:disabled) {
+    background: linear-gradient(180deg, #a37729 0%, #694b16 100%);
+  }
+  .btn-gacha {
+    background: linear-gradient(180deg, #64498f 0%, #3d2a5c 100%);
+    border-color: #9f80d1;
+  }
+  .btn-gacha:hover:not(:disabled) {
+    background: linear-gradient(180deg, #7556a6 0%, #49336e 100%);
+  }
+
+  main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 8px 10px 10px;
+    max-width: 1180px;
+    width: 100%;
+    margin: 0 auto;
+    position: relative;
+    z-index: 1;
+    gap: 6px;
+  }
+
+  .reward-banner {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: linear-gradient(90deg, rgba(44, 34, 14, 0.92), rgba(22, 33, 49, 0.94));
+    border: 1px solid #d4a446;
+    border-radius: 10px;
+    padding: 6px 12px;
+    max-width: 780px;
+    width: 100%;
+    margin: 0 auto;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+  }
+  .reward-banner.active { display: flex; }
+  .reward-banner-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.78rem;
+    flex-wrap: wrap;
+  }
+  .reward-mini-card {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(11, 17, 26, 0.92);
+    border: 1px solid #f3d285;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-weight: 700;
+    color: #fff8e7;
+  }
+  .rarity-pill {
+    font-size: 0.62rem;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-weight: 800;
+  }
+  .rarity-N { background: #334155; color: #e2e8f0; }
+  .rarity-R { background: #1d4ed8; color: #dbeafe; }
+  .rarity-SR { background: #7e22ce; color: #f3e8ff; }
+  .rarity-UR { background: linear-gradient(90deg, #f59e0b, #ec4899, #8b5cf6); color: #ffffff; }
+
+  .enemy-zone {
+    background: linear-gradient(180deg, rgba(17, 27, 40, 0.78) 0%, rgba(10, 16, 26, 0.88) 100%);
+    border: 1px solid rgba(132, 162, 196, 0.35);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 8px 14px;
+    text-align: center;
+    max-width: 520px;
+    margin: 0 auto;
+    width: 100%;
+    position: relative;
+    backdrop-filter: blur(4px);
+  }
+  .enemy-zone.boss {
+    border-color: #d4a446;
+    background: linear-gradient(180deg, rgba(38, 25, 48, 0.82) 0%, rgba(16, 13, 24, 0.92) 100%);
+    box-shadow: 0 0 28px rgba(176, 124, 38, 0.28), 0 10px 28px rgba(0, 0, 0, 0.75);
+  }
+  .enemy-art-wrap {
+    width: 84px;
+    height: 76px;
+    margin: 2px auto 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.75));
+  }
+  .enemy-art-wrap svg { width: 100%; height: 100%; }
+  .hp-bar-bg {
+    background: #080d14;
+    height: 20px;
+    border-radius: 6px;
+    overflow: hidden;
+    border: 1px solid #7d8fa8;
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.9);
+    margin: 5px auto;
+    position: relative;
+    max-width: 340px;
+  }
+  .hp-bar-fill {
+    background: linear-gradient(90deg, #8f2d2d 0%, #d44848 55%, #eb6b6b 100%);
+    height: 100%;
+    transition: width 0.22s ease;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.35);
+  }
+  .hp-bar-fill.player {
+    background: linear-gradient(90deg, #1d694b 0%, #33a374 55%, #58c998 100%);
+  }
+  .hp-text {
+    position: absolute;
+    inset: 0;
+    font-size: 0.76rem;
+    line-height: 20px;
+    font-weight: 700;
+    color: #ffffff;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.95);
+    letter-spacing: 0.03em;
+  }
+  .intent {
+    background: linear-gradient(180deg, rgba(28, 38, 54, 0.95), rgba(14, 20, 30, 0.95));
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 6px;
+    font-size: 0.76rem;
+    margin-top: 2px;
+    border: 1px solid #677c99;
+    font-weight: 700;
+    color: #f4f7fb;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+  }
+  .intent.heavy {
+    border-color: #d4626a;
+    color: #ffd0d3;
+    background: linear-gradient(180deg, rgba(72, 24, 30, 0.95), rgba(36, 12, 16, 0.95));
+  }
+  .status-row {
+    display: flex;
+    justify-content: center;
+    gap: 5px;
+    margin-top: 4px;
+    min-height: 18px;
+    font-size: 0.72rem;
+    flex-wrap: wrap;
+  }
+  .status-tag {
+    padding: 2px 8px;
+    border-radius: 5px;
+    font-weight: 700;
+    color: #f8fafc;
+    border: 1px solid rgba(255,255,255,0.18);
+  }
+
+  #log {
+    text-align: center;
+    color: #e8f1fa;
+    font-size: 0.78rem;
+    font-weight: 600;
+    min-height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(90deg, rgba(16, 26, 39, 0.15) 0%, rgba(22, 36, 54, 0.92) 15%, rgba(22, 36, 54, 0.92) 85%, rgba(16, 26, 39, 0.15) 100%);
+    padding: 5px 28px;
+    border-top: 1px solid rgba(118, 168, 214, 0.45);
+    border-bottom: 1px solid rgba(118, 168, 214, 0.45);
+    position: relative;
+    max-width: 780px;
+    width: 100%;
+    margin: 0 auto;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.9);
+  }
+  #log::before, #log::after {
+    content: "❖";
+    color: #7cc4fa;
+    font-size: 0.75rem;
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    text-shadow: 0 0 8px rgba(124, 196, 250, 0.7);
+  }
+  #log::before { left: 10px; }
+  #log::after { right: 10px; }
+
+  .hand-container {
+    display: flex;
+    justify-content: flex-start;
+    align-items: stretch;
+    gap: 8px;
+    min-height: 176px;
+    padding: 4px 2px 6px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .hand-container > .card:first-child { margin-left: auto; }
+  .hand-container > .card:last-child { margin-right: auto; }
+  .card {
+    width: 138px;
+    min-width: 138px;
+    min-height: 174px;
+    background: linear-gradient(175deg, #27221d 0%, #151922 45%, #0d121a 100%);
+    border: 2px solid #9e7b3b;
+    border-radius: 10px;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.75), inset 0 0 0 1px rgba(243, 210, 133, 0.25);
+  }
+  .card:active:not(.undiscovered) {
+    transform: translateY(-5px);
+    border-color: #f3d285;
+  }
+  .card.unplayable {
+    opacity: 0.48;
+    filter: saturate(0.55);
+  }
+  .card.undiscovered {
+    opacity: 0.42;
+    filter: grayscale(1);
+    cursor: default;
+  }
+  .card.type-atk {
+    border-color: #b86843;
+    box-shadow: 0 8px 18px rgba(0,0,0,0.75), 0 0 12px rgba(214, 90, 90, 0.18);
+  }
+  .card.type-def {
+    border-color: #5b87b8;
+    box-shadow: 0 8px 18px rgba(0,0,0,0.75), 0 0 12px rgba(74, 144, 217, 0.18);
+  }
+  .card.type-skill {
+    border-color: #4f9c7e;
+    box-shadow: 0 8px 18px rgba(0,0,0,0.75), 0 0 12px rgba(62, 168, 130, 0.18);
+  }
+  .card.type-special {
+    border-color: #9e72cf;
+    box-shadow: 0 8px 18px rgba(0,0,0,0.75), 0 0 14px rgba(155, 111, 212, 0.24);
+  }
+  .card.rarity-ur {
+    border-color: #f5b841;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.8), 0 0 16px rgba(245, 184, 65, 0.42);
+  }
+  .card.exhaust-card { border-bottom: 3px solid #d4a446; }
+
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px;
+  }
+  .card-cost {
+    background: radial-gradient(circle at 35% 30%, #69b7f5 0%, #25639e 68%, #122f4d 100%);
+    color: #ffffff;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 0.84rem;
+    border: 1.5px solid #b8e1ff;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.65), 0 0 8px rgba(88, 166, 255, 0.45);
+    flex-shrink: 0;
+  }
+  .card-lv {
+    font-size: 0.64rem;
+    color: var(--gold-light);
+    font-weight: 700;
+    background: rgba(12, 17, 25, 0.85);
+    padding: 1px 5px;
+    border-radius: 4px;
+    border: 1px solid rgba(200, 157, 76, 0.55);
+  }
+  .card-art {
+    width: 100%;
+    height: 54px;
+    border-radius: 6px;
+    overflow: hidden;
+    border: 1px solid rgba(212, 175, 106, 0.45);
+    background: #0b111a;
+    margin: 3px 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  .card-art svg { width: 100%; height: 100%; display: block; }
+  .card-title {
+    font-weight: 700;
+    font-size: 0.74rem;
+    text-align: center;
+    margin: 2px 0;
+    color: #fff8e7;
+    background: linear-gradient(90deg, transparent, rgba(34, 29, 24, 0.9) 20%, rgba(34, 29, 24, 0.9) 80%, transparent);
+    padding: 2px 3px;
+    border-radius: 3px;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.95);
+  }
+  .card-desc {
+    font-size: 0.65rem;
+    color: #d6e0ec;
+    text-align: center;
+    line-height: 1.28;
+    flex: 1;
+    padding: 2px 2px 0;
+    overflow-y: auto;
+  }
+  .card-tag {
+    font-size: 0.62rem;
+    text-align: center;
+    color: var(--gold-light);
+    font-weight: 700;
+    min-height: 13px;
+  }
+  .card-progress {
+    font-size: 0.68rem;
+    text-align: center;
+    color: #9ec5eb;
+    font-weight: 700;
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 2px 4px;
+    margin-top: 3px;
+  }
+
+  .player-zone {
+    background: linear-gradient(180deg, rgba(16, 24, 36, 0.88) 0%, rgba(9, 14, 22, 0.95) 100%);
+    border: 1px solid #5c6f8a;
+    border-radius: 12px;
+    padding: 8px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    position: relative;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
+  }
+  .player-stats {
+    flex: 1;
+    min-width: 180px;
+    max-width: 440px;
+    margin: 0 auto;
+  }
+  .mana-orb {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 32% 28%, rgba(190, 235, 255, 0.9) 0%, rgba(69, 168, 245, 0.85) 38%, rgba(20, 74, 130, 0.95) 75%, rgba(8, 26, 52, 1) 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 1rem;
+    border: 2.5px solid #d4a843;
+    box-shadow: 0 0 18px rgba(79, 163, 227, 0.65), inset 0 0 10px rgba(255, 255, 255, 0.45);
+    color: #ffffff;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+    flex-shrink: 0;
+  }
+  .end-turn-btn {
+    padding: 10px 16px;
+    min-height: 44px;
+    font-size: 0.86rem;
+    flex-shrink: 0;
+    border-color: #d4a843;
+    background: linear-gradient(180deg, #325e8c 0%, #1b3654 100%);
+    box-shadow: 0 0 14px rgba(79, 163, 227, 0.3), 0 3px 8px rgba(0,0,0,0.6);
+  }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 8, 13, 0.85);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 12px;
+    backdrop-filter: blur(3px);
+  }
+  .modal-backdrop.active { display: flex; }
+  .modal {
+    background: linear-gradient(180deg, #172130 0%, #0e141e 100%);
+    border: 1.5px solid #8a6d3b;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85);
+    border-radius: 12px;
+    max-width: 940px;
+    width: 100%;
+    max-height: 88dvh;
+    overflow-y: auto;
+    padding: 16px;
+  }
+  .modal h2 {
+    margin-top: 0;
+    border-bottom: 1px solid #354459;
+    padding-bottom: 10px;
+    font-size: 1.05rem;
+    color: var(--gold-light);
+  }
+  .filter-bar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    background: rgba(9, 15, 24, 0.85);
+    border: 1px solid #354459;
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+  }
+  .filter-input, .filter-select {
+    background: #101926;
+    color: var(--text);
+    border: 1px solid #566b88;
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-size: 0.78rem;
+    min-height: 32px;
+  }
+  .filter-input {
+    flex: 1;
+    min-width: 160px;
+  }
+  .grid-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(144px, 1fr));
+    gap: 10px;
+    margin: 12px 0;
+  }
+  .grid-cards .card {
+    width: 100%;
+    min-width: 0;
+    min-height: 182px;
+    transform: none !important;
+  }
+  .deck-item-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    background: var(--panel-alt);
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid #334257;
+  }
+  .perk-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .gacha-box {
+    background: var(--panel-alt);
+    border: 1px solid #3b4c63;
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+
+  @media (min-width: 768px) {
+    header {
+      flex-direction: row;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 18px;
+    }
+    .stats { font-size: 0.78rem; gap: 6px; }
+    .btn { font-size: 0.8rem; padding: 6px 11px; min-height: 34px; }
+    main { padding: 10px 18px 14px; gap: 6px; }
+    .enemy-zone { padding: 10px 18px; }
+    .enemy-art-wrap { width: 104px; height: 92px; }
+    .hand-container {
+      justify-content: flex-start;
+      align-items: flex-end;
+      min-height: 224px;
+      padding: 18px 10px 8px;
+      gap: 10px;
+    }
+    .card {
+      width: 156px;
+      min-width: 156px;
+      min-height: 214px;
+      padding: 8px;
+    }
+    .card-art { height: 68px; }
+    .card:hover:not(.undiscovered) {
+      transform: translateY(-14px) scale(1.02);
+      z-index: 30;
+      border-color: #f3d285;
+      box-shadow: 0 16px 28px rgba(0, 0, 0, 0.85), 0 0 18px rgba(243, 210, 133, 0.35);
+    }
+    .card-title { font-size: 0.78rem; }
+    .card-desc { font-size: 0.69rem; }
+    .mana-orb { width: 64px; height: 64px; font-size: 1.08rem; }
+  }
+
+  @keyframes shakeAnim {
+    0%, 100% { transform: translate(0, 0); }
+    20% { transform: translate(-6px, 3px); }
+    40% { transform: translate(6px, -3px); }
+    60% { transform: translate(-4px, -2px); }
+    80% { transform: translate(4px, 2px); }
+  }
+  .shake { animation: shakeAnim 0.3s ease; }
+
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translate(-50%, 0) scale(0.9); }
+    30% { opacity: 1; transform: translate(-50%, -14px) scale(1.08); }
+    100% { opacity: 0; transform: translate(-50%, -44px) scale(1); }
+  }
+  .float-popup {
+    position: absolute;
+    left: 50%;
+    top: 22%;
+    font-size: 1.25rem;
+    font-weight: 800;
+    pointer-events: none;
+    z-index: 200;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
+    animation: floatUp 0.85s ease-out forwards;
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+
+<div class="dungeon-bg" aria-hidden="true">
+  <svg viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <radialGradient id="torchGlow" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#ffaa33" stop-opacity="0.45"/>
+        <stop offset="100%" stop-color="#ffaa33" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="crystalGlow" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#48d1ff" stop-opacity="0.35"/>
+        <stop offset="100%" stop-color="#48d1ff" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="pillarGrad" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#0b111a"/>
+        <stop offset="50%" stop-color="#1d2b3d"/>
+        <stop offset="100%" stop-color="#090e16"/>
+      </linearGradient>
+    </defs>
+    <rect x="75" y="0" width="95" height="620" fill="url(#pillarGrad)" opacity="0.75"/>
+    <rect x="65" y="40" width="115" height="26" fill="#182436" opacity="0.85"/>
+    <rect x="1030" y="0" width="95" height="620" fill="url(#pillarGrad)" opacity="0.75"/>
+    <rect x="1020" y="40" width="115" height="26" fill="#182436" opacity="0.85"/>
+    <circle cx="195" cy="240" r="95" fill="url(#torchGlow)"/>
+    <polygon points="187,255 203,255 199,282 191,282" fill="#475569"/>
+    <path d="M195 215 C208 232, 206 248, 195 255 C184 248, 182 232, 195 215 Z" fill="#ffb84d"/>
+    <circle cx="1005" cy="240" r="95" fill="url(#torchGlow)"/>
+    <polygon points="997,255 1013,255 1009,282 1001,282" fill="#475569"/>
+    <path d="M1005 215 C1018 232, 1016 248, 1005 255 C994 248, 992 232, 1005 215 Z" fill="#ffb84d"/>
+    <circle cx="115" cy="485" r="90" fill="url(#crystalGlow)"/>
+    <polygon points="95,515 112,452 128,515" fill="#2998cc" opacity="0.75"/>
+    <polygon points="118,515 136,468 150,515" fill="#5ce1ff" opacity="0.65"/>
+    <circle cx="1085" cy="485" r="90" fill="url(#crystalGlow)"/>
+    <polygon points="1055,515 1072,464 1088,515" fill="#5ce1ff" opacity="0.65"/>
+    <polygon points="1080,515 1098,448 1114,515" fill="#2998cc" opacity="0.75"/>
+    <rect x="0" y="545" width="1200" height="155" fill="#09101a" opacity="0.82"/>
+    <line x1="0" y1="545" x2="1200" y2="545" stroke="#2c435e" stroke-width="2" opacity="0.6"/>
+  </svg>
+</div>
+
+<header>
+  <div class="stats">
+    <span class="badge" id="floor-display">階層: 1F</span>
+    <span class="badge" id="reinc-display">転生: 0回</span>
+    <span class="badge badge-coin" id="coin-display">💰 0 G</span>
+    <span class="badge badge-style" id="style-display">⚖️ 均衡型</span>
+    <span class="badge" id="chain-display">使用数: 0</span>
+    <span class="badge" id="hand-count-display">手札: 0/9</span>
+    <span class="badge" id="deck-count-display">山札: 0 / 捨札: 0</span>
+  </div>
+  <div class="header-actions">
+    <button class="btn" id="bgm-toggle-btn" onclick="toggleBGM()">🎵 BGM: OFF</button>
+    <button class="btn" id="sound-toggle-btn" onclick="toggleSound()">🔊 SE: ON</button>
+    <button class="btn btn-gacha" onclick="openShopModal()">🎰 ガチャ</button>
+    <button class="btn" onclick="openDeckModal()">📚 デッキ (<span id="deck-size-btn">0</span>枚)</button>
+    <button class="btn" onclick="openCatalogModal()">📖 図鑑 (<span id="catalog-rate-btn">0</span>%)</button>
+    <button class="btn" onclick="openPerksModal()">✨ 強化</button>
+    <button class="btn btn-success" onclick="manualSave()">💾 保存</button>
+    <button class="btn btn-danger" onclick="deleteSaveData()">🗑 削除</button>
+  </div>
+</header>
+
+<main id="main-screen">
+  <div class="reward-banner" id="reward-banner">
+    <div class="reward-banner-info" id="reward-banner-content"></div>
+    <button class="btn" onclick="dismissRewardBanner()" style="min-height:26px; padding:2px 8px; font-size:0.7rem;">✕</button>
+  </div>
+
+  <div class="enemy-zone" id="enemy-zone">
+    <div id="enemy-name" style="font-weight:700; font-size:0.98rem; color:#f4f8fc;">スライム</div>
+    <div class="enemy-art-wrap" id="enemy-art"></div>
+    <div class="hp-bar-bg">
+      <div class="hp-bar-fill" id="enemy-hp-bar" style="width:100%"></div>
+      <div class="hp-text" id="enemy-hp-text">50 / 50</div>
+    </div>
+    <div class="status-row" id="enemy-status"></div>
+    <div class="intent" id="enemy-intent">次の行動: 攻撃 8</div>
+  </div>
+
+  <div id="log">戦闘開始！手札をタップしてカードを使用してください（初期手札4枚・手札上限9枚・マナ上限5）。</div>
+
+  <div class="hand-container" id="hand-area"></div>
+
+  <div class="player-zone" id="player-zone">
+    <div class="mana-orb" id="mana-display">3/5</div>
+    <div class="player-stats">
+      <div style="display:flex; justify-content:space-between; font-weight:700; font-size:0.82rem;">
+        <span>プレイヤー HP</span>
+        <span id="player-shield-text" style="color:#8ac6ff;">シールド: 0</span>
+      </div>
+      <div class="hp-bar-bg">
+        <div class="hp-bar-fill player" id="player-hp-bar" style="width:100%"></div>
+        <div class="hp-text" id="player-hp-text">100 / 100</div>
+      </div>
+      <div class="status-row" id="player-status" style="justify-content:flex-start;"></div>
+    </div>
+    <button class="btn btn-primary end-turn-btn" onclick="endTurn()">ターン終了 ➔</button>
+  </div>
+</main>
+
+<div class="modal-backdrop" id="reward-modal">
+  <div class="modal" style="max-width:440px; text-align:center;">
+    <h2>🎁 階層クリア報酬！</h2>
+    <p id="reward-modal-summary" style="font-size:0.85rem; color:var(--muted);"></p>
+    <div id="reward-modal-card-wrap" style="display:flex; justify-content:center; margin:14px 0;"></div>
+    <div style="margin-top:16px;">
+      <button class="btn btn-primary" onclick="proceedFromRewardModal()">次の階層へ進む ➔</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="shop-modal">
+  <div class="modal">
+    <h2>🎰 カードガチャショップ（所持コイン: <span id="shop-coin-text" style="color:#f3d285;">0</span> G）</h2>
+    <p style="font-size:0.82rem; color:var(--muted);">※引いたカードは「控えの所持カードプール」に追加されます。上限到達カードは排出されません。</p>
+    <div class="gacha-box">
+      <h3 style="margin-top:0; color:#7cc4fa; font-size:0.95rem;">🔹 スタンダードガチャ</h3>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="rollGacha('normal', 1)">1回引く (30 G)</button>
+        <button class="btn btn-primary" onclick="rollGacha('normal', 10)">10連ガチャ (270 G)</button>
+      </div>
+    </div>
+    <div class="gacha-box" style="border-color:#7d62a8;">
+      <h3 style="margin-top:0; color:#d2bdf5; font-size:0.95rem;">👑 プレミアムガチャ（R/SR/UR高確率）</h3>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-gacha" onclick="rollGacha('premium', 1)">1回引く (80 G)</button>
+        <button class="btn btn-gacha" onclick="rollGacha('premium', 10)">10連ガチャ (720 G)</button>
+      </div>
+    </div>
+    <div id="gacha-result-area"></div>
+    <div style="text-align:right; margin-top:15px;"><button class="btn" onclick="closeModal('shop-modal')">閉じる</button></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="catalog-modal">
+  <div class="modal">
+    <h2>📖 カード図鑑（発見率: <span id="catalog-summary-text" style="color:#7cc4fa;">0 / 97 (0%)</span>）</h2>
+    <p style="font-size:0.82rem; color:var(--muted);">※ガチャやクリア報酬・デッキ編成で入手したカードが記録されます。</p>
+    <div class="filter-bar">
+      <input type="text" class="filter-input" id="catalog-search" placeholder="🔍 カード名・効果で検索..." oninput="renderCatalogGrid()">
+      <select class="filter-select" id="catalog-rarity-filter" onchange="renderCatalogGrid()">
+        <option value="ALL">全レアリティ</option>
+        <option value="UR">URのみ</option>
+        <option value="SR">SRのみ</option>
+        <option value="R">Rのみ</option>
+        <option value="N">Nのみ</option>
+      </select>
+      <select class="filter-select" id="catalog-sort" onchange="renderCatalogGrid()">
+        <option value="rarity_desc">レアリティ順 (UR→N)</option>
+        <option value="rarity_asc">レアリティ順 (N→UR)</option>
+        <option value="cost_asc">コスト順 (低→高)</option>
+        <option value="default">登録順</option>
+      </select>
+    </div>
+    <div class="grid-cards" id="catalog-grid"></div>
+    <div style="text-align:right; margin-top:15px;"><button class="btn btn-primary" onclick="closeModal('catalog-modal')">閉じる</button></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="boss-modal">
+  <div class="modal">
+    <h2 id="boss-modal-title">🏆 10階層ボス撃破！</h2>
+    <div id="boss-reward-card-box" style="margin-bottom:12px;"></div>
+    <p>永続強化を1つ獲得してください（転生してもエンドレスに進んでも引き継がれます）。</p>
+    <div class="perk-grid" id="perk-choices"></div>
+    <div id="boss-next-step" style="display:none; margin-top:20px; padding-top:15px; border-top:1px solid #354459; text-align:center;">
+      <p style="font-weight:700; color:#7cc4fa;">次の進路を選択してください：</p>
+      <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+        <button class="btn btn-primary" id="endless-btn" onclick="continueEndless()">🔥 エンドレスへ進む（11F〜）</button>
+        <button class="btn btn-warn" onclick="doReincarnate()">🔄 転生する（強化とカードを引き継ぎ1Fから）</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="deck-modal">
+  <div class="modal">
+    <h2>📚 デッキ編成＆レベルアップ</h2>
+    <div id="deck-style-banner" style="background:#0c121b; border:1px solid #354459; padding:10px 12px; border-radius:8px; margin-bottom:10px; font-size:0.84rem;"></div>
+    <div class="filter-bar">
+      <input type="text" class="filter-input" id="deck-search" placeholder="🔍 カード名・効果で検索..." oninput="renderDeckModalLists()">
+      <select class="filter-select" id="deck-rarity-filter" onchange="renderDeckModalLists()">
+        <option value="ALL">全レアリティ</option>
+        <option value="UR">URのみ</option>
+        <option value="SR">SRのみ</option>
+        <option value="R">Rのみ</option>
+        <option value="N">Nのみ</option>
+      </select>
+      <select class="filter-select" id="deck-sort" onchange="renderDeckModalLists()">
+        <option value="rarity_desc">レアリティ順 (UR→N)</option>
+        <option value="rarity_asc">レアリティ順 (N→UR)</option>
+        <option value="cost_asc">コスト順 (低→高)</option>
+        <option value="lv_desc">レベル順 (高→低)</option>
+      </select>
+      <button class="btn" onclick="resetDeckFilters()">リセット</button>
+    </div>
+    <h3 style="font-size:0.95rem;">現在のデッキ（<span id="modal-deck-count">0</span>枚 / 最低10枚）</h3>
+    <div class="grid-cards" id="current-deck-list"></div>
+    <h3 style="font-size:0.95rem;">控えの所持カードプール（<span id="modal-pool-count">0</span>枚）</h3>
+    <div style="margin-bottom:8px; display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn btn-warn" onclick="sellAllCommonPool()">💰 N/Rの控えをまとめて売却</button>
+    </div>
+    <div class="grid-cards" id="pool-card-list"></div>
+    <div style="text-align:right; margin-top:15px;"><button class="btn btn-primary" onclick="closeModal('deck-modal')">閉じる</button></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="perks-modal">
+  <div class="modal">
+    <h2>✨ 獲得済みの永続強化・デッキスタイル</h2>
+    <div id="perks-summary" style="line-height:1.8; font-size:0.9rem;"></div>
+    <div style="text-align:right; margin-top:15px;"><button class="btn btn-primary" onclick="closeModal('perks-modal')">閉じる</button></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="discard-pick-modal">
+  <div class="modal">
+    <h2>♻️ 魂の呼び戻し：捨札から1枚選んで回収</h2>
+    <p style="font-size:0.82rem; color:var(--muted);">※手札上限（9枚）未満の場合に手札へ戻ります。</p>
+    <div class="grid-cards" id="discard-pick-grid"></div>
+    <div style="text-align:right; margin-top:15px;"><button class="btn" onclick="cancelDiscardPick()">キャンセル（手札に戻す）</button></div>
+  </div>
+</div>
+
+<script>
+const SAVE_KEY = 'infinite_roguelike_card_save_v23';
+const MIN_DECK_SIZE = 10;
+const INITIAL_HAND_SIZE = 4;
+const MAX_HAND_SIZE = 9;
+const MAX_DRAW_PER_ACTION = 3;
+const DRAW_CARD_MAX_LV = 3;
+const MAX_MANA_CAP = 5;
+
+const MAX_MANA_PERK = 2;
+const MAX_DRAW_PERK = 4;
+const MAX_REGEN_PERK = 30;
+const MAX_BASE_LV_PERK = 3;
+
+const RARITY_RANK = { N: 1, R: 2, SR: 3, UR: 4 };
+
+const LEVEL_REQ_TABLE = [1, 2, 4, 10, 20, 50, 100, 150, 200];
+function getLevelReq(lv) {
+  if (lv < LEVEL_REQ_TABLE.length) return LEVEL_REQ_TABLE[lv];
+  return 200 + (lv - (LEVEL_REQ_TABLE.length - 1)) * 50;
+}
+
+const DRAW_CARD_IDS = new Set([
+  'draw', 'highlanderDraw', 'mulligan', 'chainDraw', 'tacticalDraw',
+  'advanceDraw', 'greedyDraw', 'forbiddenDraw', 'swiftDraw', 'wardDraw',
+  'focusDraw', 'surgeDraw', 'omenDraw', 'hasteDraw'
+]);
+function getCardMaxLv(defId) {
+  return DRAW_CARD_IDS.has(defId) ? DRAW_CARD_MAX_LV : Infinity;
+}
+function isCardMaxLv(defId, lv) {
+  return lv >= getCardMaxLv(defId);
+}
+
+function isCardCappedOut(defId) {
+  if (isCardMaxLv(defId, state.perks.baseLv)) return true;
+  if (DRAW_CARD_IDS.has(defId)) {
+    const cappedInDeck = state.deck.some(c => c.defId === defId && isCardMaxLv(defId, c.lv));
+    const cappedInPool = state.pool.some(c => c.defId === defId && isCardMaxLv(defId, c.lv));
+    if (cappedInDeck || cappedInPool) return true;
+  }
+  return false;
+}
+
+function getEligibleCardIds() {
+  const list = Object.keys(CARD_DEFS).filter(id => !isCardCappedOut(id));
+  return list.length > 0 ? list : Object.keys(CARD_DEFS);
+}
+
+let audioCtx = null;
+let soundEnabled = true;
+let bgmEnabled = false;
+let bgmTimer = null;
+let bgmStep = 0;
+let lastBgmBossMode = null;
+
+function ensureAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AC();
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  document.getElementById('sound-toggle-btn').textContent = soundEnabled ? '🔊 SE: ON' : '🔇 SE: OFF';
+  if (soundEnabled) playSFX('heal');
+}
+
+function toggleBGM() {
+  bgmEnabled = !bgmEnabled;
+  document.getElementById('bgm-toggle-btn').textContent = bgmEnabled ? '🎵 BGM: ON' : '🎵 BGM: OFF';
+  if (bgmEnabled) startBGMLoop();
+  else stopBGMLoop();
+}
+
+function stopBGMLoop() {
+  if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
+}
+
+function startBGMLoop() {
+  stopBGMLoop();
+  bgmStep = 0;
+  const isBossInit = !!(state && state.enemy && state.enemy.isBoss);
+  lastBgmBossMode = isBossInit;
+  const tempoMs = isBossInit ? 175 : 195;
+
+  const normalLead = [
+    392.0, 0,     440.0, 0,     523.3, 0,     493.9, 440.0,
+    392.0, 0,     329.6, 0,     392.0, 0,     0,     0,
+    440.0, 0,     523.3, 0,     587.3, 0,     523.3, 493.9,
+    440.0, 0,     392.0, 0,     329.6, 0,     0,     0
+  ];
+  const normalBass = [
+    130.8, 0,     196.0, 0,     164.8, 0,     196.0, 0,
+    130.8, 0,     196.0, 0,     164.8, 0,     196.0, 0,
+    174.6, 0,     220.0, 0,     196.0, 0,     246.9, 0,
+    174.6, 0,     196.0, 0,     130.8, 0,     196.0, 0
+  ];
+  const bossLead = [
+    293.7, 0,     440.0, 0,     466.2, 0,     440.0, 392.0,
+    349.2, 0,     329.6, 0,     293.7, 0,     0,     0,
+    587.3, 0,     523.3, 466.2, 440.0, 0,     523.3, 0,
+    466.2, 440.0, 392.0, 349.2, 329.6, 329.6, 0,     0
+  ];
+  const bossSub = [
+    146.8, 0,     220.0, 0,     233.1, 0,     220.0, 196.0,
+    174.6, 0,     164.8, 0,     146.8, 0,     0,     0,
+    293.7, 0,     261.6, 233.1, 220.0, 0,     261.6, 0,
+    233.1, 220.0, 196.0, 174.6, 164.8, 164.8, 0,     0
+  ];
+  const bossBass = [
+    73.4,  73.4,  0,     73.4,  73.4,  73.4,  0,     73.4,
+    87.3,  87.3,  0,     87.3,  110.0, 110.0, 110.0, 0,
+    73.4,  73.4,  0,     73.4,  98.0,  98.0,  0,     98.0,
+    116.5, 116.5, 110.0, 110.0, 73.4,  73.4,  73.4,  0
+  ];
+
+  bgmTimer = setInterval(() => {
+    if (!bgmEnabled) return;
+    const isBossNow = !!(state && state.enemy && state.enemy.isBoss);
+    if (isBossNow !== lastBgmBossMode) { startBGMLoop(); return; }
+    try {
+      ensureAudio();
+      const now = audioCtx.currentTime;
+      const idx = bgmStep % 32;
+      const volMult = 1.3;
+      const lead = (isBossNow ? bossLead : normalLead)[idx];
+      const bass = (isBossNow ? bossBass : normalBass)[idx];
+      if (lead > 0) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(lead, now);
+        const dur = isBossNow ? 0.30 : 0.28;
+        gain.gain.setValueAtTime((isBossNow ? 0.13 : 0.11) * volMult, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(now); osc.stop(now + dur + 0.01);
+      }
+      if (isBossNow && bossSub[idx] > 0) {
+        const sOsc = audioCtx.createOscillator();
+        const sGain = audioCtx.createGain();
+        sOsc.type = 'sawtooth';
+        sOsc.frequency.setValueAtTime(bossSub[idx], now);
+        sGain.gain.setValueAtTime(0.05 * volMult, now);
+        sGain.gain.exponentialRampToValueAtTime(0.001, now + 0.30);
+        sOsc.connect(sGain); sGain.connect(audioCtx.destination);
+        sOsc.start(now); sOsc.stop(now + 0.31);
+      }
+      if (bass > 0) {
+        const bOsc = audioCtx.createOscillator();
+        const bGain = audioCtx.createGain();
+        bOsc.type = isBossNow ? 'triangle' : 'sine';
+        bOsc.frequency.setValueAtTime(bass, now);
+        bGain.gain.setValueAtTime((isBossNow ? 0.24 : 0.14) * volMult, now);
+        bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+        bOsc.connect(bGain); bGain.connect(audioCtx.destination);
+        bOsc.start(now); bOsc.stop(now + 0.26);
+      }
+      bgmStep++;
+    } catch (e) {}
+  }, tempoMs);
+}
+
+function playSFX(type) {
+  if (!soundEnabled) return;
+  try {
+    ensureAudio();
+    const now = audioCtx.currentTime;
+    const tone = (freq1, freq2, dur, wave = 'sine', gainVal = 0.14, delay = 0) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = wave;
+      osc.frequency.setValueAtTime(freq1, now + delay);
+      if (freq2) osc.frequency.exponentialRampToValueAtTime(freq2, now + delay + dur);
+      gain.gain.setValueAtTime(gainVal, now + delay);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now + delay); osc.stop(now + delay + dur);
+    };
+    if (type === 'attack') tone(320, 75, 0.16, 'sawtooth', 0.18);
+    else if (type === 'heavy') { tone(180, 42, 0.28, 'sawtooth', 0.24); tone(110, 35, 0.25, 'square', 0.16, 0.04); }
+    else if (type === 'shield') tone(420, 680, 0.14, 'triangle', 0.15);
+    else if (type === 'heal') { tone(523, 659, 0.14, 'sine', 0.15, 0); tone(659, 880, 0.20, 'sine', 0.15, 0.09); }
+    else if (type === 'draw') tone(600, 950, 0.08, 'sine', 0.10);
+    else if (type === 'hurt') tone(150, 55, 0.20, 'sawtooth', 0.20);
+    else if (type === 'gacha') [523, 659, 784, 1046].forEach((f, i) => tone(f, f * 1.02, 0.16, 'triangle', 0.15, i * 0.07));
+    else if (type === 'win') [523, 659, 784, 1046].forEach((f, i) => tone(f, null, 0.18, 'sine', 0.14, i * 0.08));
+  } catch (e) {}
+}
+
+function showPopup(targetId, text, color = '#f8fafc') {
+  const host = document.getElementById(targetId);
+  if (!host) return;
+  const el = document.createElement('div');
+  el.className = 'float-popup';
+  el.style.color = color;
+  el.textContent = text;
+  el.style.left = `${42 + Math.random() * 16}%`;
+  host.appendChild(el);
+  setTimeout(() => el.remove(), 880);
+}
+
+function triggerShake(targetId) {
+  const el = document.getElementById(targetId);
+  if (!el) return;
+  el.classList.remove('shake');
+  void el.offsetWidth;
+  el.classList.add('shake');
+}
+
+function getCardArtSVG(def) {
+  const palette = {
+    atk: ['#3b1b1e', '#a8383b', '#f5b066'],
+    def: ['#182b44', '#2e6fa8', '#9ad4ff'],
+    skill: ['#16362b', '#278263', '#8ef0c8'],
+    special: ['#2b1b42', '#6b44a8', '#e3b8ff']
+  };
+  const [bg1, mid, hi] = def.rarity === 'UR'
+    ? ['#3b240c', '#d97706', '#fef08a']
+    : (palette[def.type] || palette.skill);
+
+  if (def.type === 'atk') {
+    return `<svg viewBox="0 0 140 68"><rect width="140" height="68" fill="${bg1}"/><circle cx="70" cy="34" r="24" fill="${mid}" opacity="0.35"/><path d="M25 54 L106 13" stroke="${hi}" stroke-width="4" stroke-linecap="round"/><path d="M88 15 L112 10 L107 34 Z" fill="#ffffff"/><path d="M54 36 L68 50" stroke="#e6c36a" stroke-width="4" stroke-linecap="round"/></svg>`;
+  }
+  if (def.type === 'def') {
+    return `<svg viewBox="0 0 140 68"><rect width="140" height="68" fill="${bg1}"/><circle cx="70" cy="34" r="26" fill="${mid}" opacity="0.35"/><path d="M70 11 L98 20 L92 43 C87 52, 77 57, 70 60 C63 57, 53 52, 48 43 L42 20 Z" fill="${mid}" stroke="${hi}" stroke-width="2.5"/><path d="M70 17 L70 53 M51 31 L89 31" stroke="#ffffff" stroke-width="2" opacity="0.8"/></svg>`;
+  }
+  return `<svg viewBox="0 0 140 68"><rect width="140" height="68" fill="${bg1}"/><circle cx="70" cy="34" r="22" fill="${mid}" opacity="0.45"/><text x="70" y="44" text-anchor="middle" font-size="28" fill="#fff">${def.icon}</text></svg>`;
+}
+
+function getEnemyArtSVG(enemy) {
+  if (enemy.isBoss) {
+    return `<svg viewBox="0 0 120 100"><defs><radialGradient id="bossAura" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#c084fc" stop-opacity="0.45"/><stop offset="100%" stop-color="#c084fc" stop-opacity="0"/></radialGradient></defs><circle cx="60" cy="52" r="44" fill="url(#bossAura)"/><polygon points="24,42 12,16 38,30" fill="#a855f7" stroke="#f3d285" stroke-width="2"/><polygon points="96,42 108,16 82,30" fill="#a855f7" stroke="#f3d285" stroke-width="2"/><path d="M26 55 C26 26, 94 26, 94 55 C94 78, 76 88, 60 88 C44 88, 26 78, 26 55 Z" fill="#4c1d95" stroke="#f3d285" stroke-width="2.5"/><circle cx="46" cy="52" r="7" fill="#fef08a"/><circle cx="74" cy="52" r="7" fill="#fef08a"/><circle cx="46" cy="52" r="3" fill="#dc2626"/><circle cx="74" cy="52" r="3" fill="#dc2626"/></svg>`;
+  }
+  if (enemy.name.includes('スライム')) {
+    return `<svg viewBox="0 0 120 100"><defs><radialGradient id="slimeGrad" cx="38%" cy="32%" r="65%"><stop offset="0%" stop-color="#94a3b8"/><stop offset="45%" stop-color="#334155"/><stop offset="100%" stop-color="#0f172a"/></radialGradient></defs><ellipse cx="60" cy="84" rx="36" ry="8" fill="#000" opacity="0.55"/><path d="M22 76 C20 42, 38 22, 60 22 C82 22, 100 42, 98 76 C96 86, 24 86, 22 76 Z" fill="url(#slimeGrad)" stroke="#7dd3fc" stroke-width="1.8"/><ellipse cx="44" cy="38" rx="9" ry="5" transform="rotate(-22 44 38)" fill="#ffffff" opacity="0.55"/><circle cx="46" cy="60" r="5" fill="#f8fafc"/><circle cx="74" cy="60" r="5" fill="#f8fafc"/><circle cx="47" cy="60" r="2.2" fill="#0f172a"/><circle cx="73" cy="60" r="2.2" fill="#0f172a"/></svg>`;
+  }
+  return `<svg viewBox="0 0 120 100"><circle cx="60" cy="52" r="36" fill="#1e293b" stroke="#64748b" stroke-width="2"/><text x="60" y="65" text-anchor="middle" font-size="38">${enemy.icon}</text></svg>`;
+}
+
+const CARD_DEFS = {
+  strike: { id:'strike', name:'スラッシュ', type:'atk', icon:'⚔️', cost:1, exhaust:false, rarity:'N', sellPrice:5,
+    desc:(lv)=>`<b>${16 + lv*4}</b> ダメージ。敵シールドがあれば盾<b>+${5 + lv}</b>獲得。` },
+  heavyStrike: { id:'heavyStrike', name:'ヘヴィストライク', type:'atk', icon:'🪓', cost:2, exhaust:false, rarity:'N', sellPrice:6,
+    desc:(lv)=>`<b>${25 + lv*7}</b> ダメージ＆盾<b>${10 + lv*3}</b>。敵盾ありで追加<b>+${8 + lv*3}</b>。` },
+  venomFang: { id:'venomFang', name:'毒牙の一撃', type:'atk', icon:'🐍', cost:1, exhaust:false, rarity:'N', sellPrice:6,
+    desc:(lv)=>`<b>${13 + lv*4}</b> ダメージ＆<b>毒 +${4 + lv}</b>。` },
+  guard: { id:'guard', name:'アイアンガード', type:'def', icon:'🛡️', cost:1, exhaust:false, rarity:'N', sellPrice:5,
+    desc:(lv)=>`シールド <b>${14 + lv*4}</b> ＆ HP <b>${4 + lv}</b> 回復。` },
+  counterStance: { id:'counterStance', name:'反撃の構え', type:'def', icon:'🗡️', cost:1, exhaust:false, rarity:'R', sellPrice:15,
+    desc:(lv)=>`シールド <b>${10 + lv*3}</b>。被弾時に<b>${15 + lv*5}</b> 反撃（敵毒ありで<b>+${6 + lv*2}</b>）。` },
+  shieldBash: { id:'shieldBash', name:'シールドバッシュ', type:'atk', icon:'🔰', cost:1, exhaust:false, rarity:'N', sellPrice:6,
+    desc:(lv)=>`敵に <b>${12 + lv*4}</b> ダメージ＆シールド <b>${11 + lv*3}</b> を得る。` },
+  fortressSlam: { id:'fortressSlam', name:'フォートレススラム', type:'atk', icon:'🏰', cost:2, exhaust:false, rarity:'R', sellPrice:15,
+    desc:(lv)=>`現在の<b>シールド値+${8 + lv*4}</b> のダメージを与える。<br><small>[現在威力: ${(state?.player?.shield || 0) + 8 + lv*4}]</small>` },
+  heal: { id:'heal', name:'ヒールポーション', type:'skill', icon:'🧪', cost:1, exhaust:false, rarity:'N', sellPrice:6,
+    desc:(lv)=>`HPを <b>${20 + lv*5}</b> 回復する。` },
+  mana: { id:'mana', name:'マナチャージ', type:'skill', icon:'💎', cost:0, exhaust:true, rarity:'N', sellPrice:6,
+    desc:(lv)=>`マナを <b>+${1 + Math.floor((lv+1)/3)}</b> 回復する（上限5・消滅）。` },
+  draw: { id:'draw', name:'クイックドロー', type:'skill', icon:'🃏', cost:1, exhaust:false, rarity:'N', sellPrice:6,
+    desc:(lv)=>`山札からカードを <b>${Math.min(MAX_DRAW_PER_ACTION, 2 + Math.floor(lv/2))}</b> 枚引く（最大Lv.${DRAW_CARD_MAX_LV}）。` },
+  highlanderDraw: { id:'highlanderDraw', name:'ハイランダーの叡智', type:'skill', icon:'📖', cost:1, exhaust:false, rarity:'R', sellPrice:15,
+    desc:(lv)=>`<b>${Math.min(MAX_DRAW_PER_ACTION, 2)}枚ドロー</b>。均衡ハイランダー中なら<b>マナ+${1 + Math.floor((lv+1)/2)}回復</b>（最大Lv.${DRAW_CARD_MAX_LV}）。` },
+  mulligan: { id:'mulligan', name:'先読みの陣', type:'skill', icon:'🔮', cost:1, exhaust:false, rarity:'N', sellPrice:6,
+    desc:(lv)=>`他の手札を全て捨て、<b>捨てた枚数+${Math.min(MAX_DRAW_PER_ACTION, 1 + lv)}枚</b>引く（最大3枚/回・最大Lv.${DRAW_CARD_MAX_LV}）。` },
+  chainDraw: { id:'chainDraw', name:'連鎖の魔導書', type:'skill', icon:'📜', cost:1, exhaust:false, rarity:'R', sellPrice:15,
+    desc:(lv,c)=>`<b>1枚ドロー</b>。このターン1枚以上使用済ならマナ<b>+${1 + Math.floor((lv+1)/2)}</b>（最大Lv.${DRAW_CARD_MAX_LV}）。<br><small>[現在使用: ${c}枚]</small>` },
+  chain: { id:'chain', name:'チェインバースト', type:'atk', icon:'⚡', cost:1, exhaust:false, rarity:'R', sellPrice:15,
+    desc:(lv,c)=>`<b>${10 + lv*3}</b> + (使用数×<b>${3 + lv}</b>) ダメージ。<br><small>[現在: +${c*(3+lv)}]</small>` },
+  desperation: { id:'desperation', name:'背水の一撃', type:'atk', icon:'🔥', cost:2, exhaust:false, rarity:'R', sellPrice:15,
+    desc:(lv)=>`<b>${17 + lv*5}</b> ダメージ。HP60%以下で<b>1.8倍</b>、35%以下で<b>2.6倍</b>。` },
+  voidBlade: { id:'voidBlade', name:'虚無の刃', type:'atk', icon:'🌑', cost:1, exhaust:false, rarity:'R', sellPrice:15,
+    desc:(lv)=>`<b>${14 + lv*4}</b> ダメージ。手札3枚以下なら<b>1.7倍</b>。` },
+  legion: { id:'legion', name:'大軍の指揮', type:'atk', icon:'🚩', cost:1, exhaust:false, rarity:'R', sellPrice:15,
+    desc:(lv)=>`<b>${13 + lv*4}</b> ダメージ。デッキが<b>13枚以上なら威力1.6倍</b>。` },
+  highlander: { id:'highlander', name:'ハイランダーの誇り', type:'atk', icon:'👑', cost:1, exhaust:false, rarity:'SR', sellPrice:30,
+    desc:(lv)=>`<b>${15 + lv*4}</b> ダメージ。均衡ハイランダー中なら<b>威力1.9倍＆1ドロー</b>。` },
+  frenzy: { id:'frenzy', name:'捨て身の狂乱', type:'atk', icon:'🌪️', cost:1, exhaust:false, rarity:'R', sellPrice:15,
+    desc:(lv)=>`他の手札を全て捨て、捨てた枚数×<b>${9 + lv*3}</b> ダメージ。` },
+  poison: { id:'poison', name:'猛毒の霧', type:'skill', icon:'☠️', cost:1, exhaust:false, rarity:'N', sellPrice:5,
+    desc:(lv)=>`敵に<b>毒 ${9 + lv*3}</b> を付与（毎ターン終了時ダメージ）。` },
+  venomBurst: { id:'venomBurst', name:'ヴェノムバースト', type:'skill', icon:'🧪', cost:1, exhaust:false, rarity:'R', sellPrice:15,
+    desc:(lv)=>`敵の<b>毒ダメージを即座に与え</b>（+${4 + lv*4}）、毒値を<b>半減</b>させる。` },
+  blood: { id:'blood', name:'血の契約', type:'skill', icon:'🩸', cost:0, exhaust:true, rarity:'SR', sellPrice:30,
+    desc:(lv)=>`現在HP20%消費でマナ<b>+2</b>＆<b>${Math.min(MAX_DRAW_PER_ACTION, 1 + Math.floor((lv+1)/3))}</b>枚引く。` },
+  mirror: { id:'mirror', name:'ミラーイメージ', type:'skill', icon:'🪞', cost:1, exhaust:true, rarity:'SR', sellPrice:30,
+    desc:(lv)=>`手札左端を<b>0コスト・消滅</b>でコピー${lv >= 3 ? `＆<b>1ドロー</b>` : ''}。` },
+  soul: { id:'soul', name:'魂の吸収', type:'special', icon:'👻', cost:1, exhaust:true, rarity:'SR', sellPrice:30,
+    desc:(lv,c,bonus)=>`<b>${16 + lv*4 + (bonus||0)}</b> ダメージ。撃破で威力<b>永続+5</b>。` },
+  thunder: { id:'thunder', name:'神罰の雷', type:'special', icon:'⛈️', cost:3, exhaust:true, rarity:'SR', sellPrice:30,
+    desc:(lv)=>`<b>${36 + lv*9}</b> ダメージを与え、<b>1ターン気絶</b>させる。` },
+  zeroWall: { id:'zeroWall', name:'絶対零度の壁', type:'special', icon:'❄️', cost:2, exhaust:true, rarity:'SR', sellPrice:30,
+    desc:(lv)=>`次の攻撃ダメージを<b>1回無効化</b>＋シールド<b>${6 + lv*5}</b>。` },
+  soulRecall: { id:'soulRecall', name:'魂の呼び戻し', type:'skill', icon:'🕯️', cost:1, exhaust:true, rarity:'UR', sellPrice:75,
+    desc:()=>`捨札からカードを<b>1枚選び</b>、手札に加える（上限9枚・消滅）。` },
+  astralEcho: { id:'astralEcho', name:'星界の残光', type:'atk', icon:'✨', cost:2, exhaust:true, rarity:'UR', sellPrice:75,
+    desc:(lv,c)=>`<b>${20 + lv*5}</b> ダメージ。このターン1枚以上使用済なら追加<b>${15 + lv*4}</b>（消滅）。<br><small>[現在使用: ${c}枚]</small>` },
+  reincarnationBlade: { id:'reincarnationBlade', name:'輪廻の王剣', type:'atk', icon:'🗡️', cost:4, exhaust:true, rarity:'UR', sellPrice:85,
+    desc:(lv)=>`<b>${22 + lv*5}</b>＋(転生×<b>${6 + lv*2}</b>) ダメージ（消滅）。<br><small>[現在転生: ${state?.reincarnations || 0}回]</small>` },
+  eternalBarrier: { id:'eternalBarrier', name:'常世の結界', type:'def', icon:'🏯', cost:4, exhaust:true, rarity:'UR', sellPrice:85,
+    desc:(lv)=>`シールド<b>${20 + lv*5}</b>、攻撃<b>1回無効</b>、反撃<b>+${18 + lv*5}</b>（消滅）。` },
+  abyssalVenom: { id:'abyssalVenom', name:'万毒の深淵', type:'skill', icon:'🫧', cost:4, exhaust:true, rarity:'UR', sellPrice:85,
+    desc:(lv)=>`毒<b>+${10 + lv*4}</b>付与→即座に毒ダメ→残毒<b>1.5倍</b>（消滅）。` },
+
+  quickStep: { id:'quickStep', name:'クイックステップ', type:'skill', icon:'💨', cost:0, exhaust:false, rarity:'N', sellPrice:5,
+    desc:(lv)=>`シールド <b>${7 + lv*2}</b> ＆ 次の敵攻撃<b>15%減</b>。` },
+  quickKnife: { id:'quickKnife', name:'瞬撃のナイフ', type:'atk', icon:'🔪', cost:0, exhaust:false, rarity:'N', sellPrice:5,
+    desc:(lv,c)=>`<b>${9 + lv*3}</b> ダメージ。このターン2枚目以降なら<b>+${4 + lv}</b>追加。` },
+  twinSlash: { id:'twinSlash', name:'二連撃', type:'atk', icon:'⚔️', cost:1, exhaust:false, rarity:'N', sellPrice:6,
+    desc:(lv)=>`<b>${8 + lv*3}</b> ダメージを<b>2回</b>与える。` },
+  shieldBreak: { id:'shieldBreak', name:'盾砕き', type:'atk', icon:'🔨', cost:1, exhaust:false, rarity:'R', sellPrice:15,
+    desc:(lv)=>`<b>${12 + lv*3}</b> ダメージ。敵シールドがあれば<b>+${7 + lv*3}</b>追加。` },
+  venomShield: { id:'venomShield', name:'毒液の盾', type:'def', icon:'🛡️', cost:1, exhaust:false, rarity:'R', sellPrice:15,
+    desc:(lv)=>`シールド <b>${10 + lv*3}</b> ＋ 敵の毒の半分を得る。` },
+  reincBlessing: { id:'reincBlessing', name:'輪廻の加護', type:'skill', icon:'🌸', cost:1, exhaust:false, rarity:'R', sellPrice:15,
+    desc:(lv)=>`シールド <b>${11 + lv*3 + (state?.reincarnations || 0)*3}</b> を得る（転生で強化）。` },
+  ironFortress: { id:'ironFortress', name:'不屈の城壁', type:'def', icon:'🧱', cost:3, exhaust:false, rarity:'SR', sellPrice:30,
+    desc:(lv)=>`シールド <b>${26 + lv*7}</b> ＆ HP <b>${8 + lv*3}</b> 回復。` },
+  greatHammer: { id:'greatHammer', name:'大槌粉砕', type:'atk', icon:'⚒️', cost:3, exhaust:false, rarity:'R', sellPrice:15,
+    desc:(lv)=>`シールド無視で <b>${28 + lv*7}</b> ダメージ。` },
+  doomsdayStrike: { id:'doomsdayStrike', name:'終末の剛撃', type:'atk', icon:'☄️', cost:5, exhaust:true, rarity:'SR', sellPrice:30,
+    desc:(lv)=>`<b>${56 + lv*14}</b> ダメージ。HP50%以下で<b>1.6倍</b>（消滅）。` },
+  intimidateRoar: { id:'intimidateRoar', name:'威嚇の咆哮', type:'skill', icon:'🦁', cost:1, exhaust:false, rarity:'N', sellPrice:6,
+    desc:(lv)=>`次の敵の攻撃ダメージを <b>${Math.min(40, 20 + lv*4)}%</b> 減らす（上限40%）。` },
+  weakenSeal: { id:'weakenSeal', name:'弱体化の呪印', type:'skill', icon:'🔻', cost:1, exhaust:false, rarity:'R', sellPrice:15,
+    desc:(lv)=>`次の敵の攻撃<b>${Math.min(45, 22 + lv*4)}%減</b>（上限45%）＆毒<b>+${3 + lv}</b>。` },
+  advanceDraw: { id:'advanceDraw', name:'次手への布石', type:'skill', icon:'📌', cost:1, exhaust:false, rarity:'N', sellPrice:6,
+    desc:(lv)=>`次のドロー枚数を <b>+${1 + Math.floor((lv+1)/2)}</b> 増やす（1回分・最大Lv.${DRAW_CARD_MAX_LV}）。` },
+  tacticalDraw: { id:'tacticalDraw', name:'戦術ドロー', type:'skill', icon:'🧭', cost:1, exhaust:false, rarity:'N', sellPrice:6,
+    desc:(lv,c)=>`<b>${1 + Math.floor((lv+1)/2)}枚</b>引く。このターン1枚以上使用済なら<b>+1枚</b>（最大Lv.${DRAW_CARD_MAX_LV}）。<br><small>[現在使用: ${c}枚]</small>` },
+  greedyDraw: { id:'greedyDraw', name:'先走りのドロー', type:'skill', icon:'⚡', cost:0, exhaust:false, rarity:'R', sellPrice:15,
+    desc:()=>`今すぐ<b>2枚ドロー</b>。次ターン開始時ドロー<b>-1枚</b>（最大Lv.${DRAW_CARD_MAX_LV}）。` },
+  forbiddenDraw: { id:'forbiddenDraw', name:'禁断の予見', type:'skill', icon:'👁️', cost:1, exhaust:true, rarity:'SR', sellPrice:30,
+    desc:()=>`今すぐ<b>3枚ドロー</b>。次ターン開始時ドロー<b>-1枚</b>（消滅・最大Lv.${DRAW_CARD_MAX_LV}）。` },
+
+  jabStrike: { id:'jabStrike', name:'牽制突き', type:'atk', icon:'🤺', cost:0, exhaust:false, rarity:'N', sellPrice:5,
+    desc:(lv)=>`<b>${8 + lv*3}</b> ダメージ＆盾<b>${5 + lv*2}</b>＆<b>次ドロー+1</b>。` },
+  sparkBolt: { id:'sparkBolt', name:'スパークボルト', type:'atk', icon:'✨', cost:0, exhaust:false, rarity:'N', sellPrice:5,
+    desc:(lv,c)=>`<b>${7 + lv*2}</b>＋(使用数×<b>${3 + lv}</b>) ダメージ。` },
+  bucklerUp: { id:'bucklerUp', name:'バックラー防御', type:'def', icon:'🛡️', cost:0, exhaust:false, rarity:'N', sellPrice:5,
+    desc:(lv)=>`シールド <b>${8 + lv*3}</b> ＆ 次の敵攻撃<b>10%減</b>。` },
+  herbDraft: { id:'herbDraft', name:'薬草の煎じ薬', type:'skill', icon:'🌿', cost:0, exhaust:false, rarity:'N', sellPrice:5,
+    desc:(lv)=>`HP <b>${11 + lv*3}</b> 回復＆<b>状態異常1つ解除</b>（毒/虚弱/呪い）。` },
+  swiftDraw: { id:'swiftDraw', name:'早業のドロー', type:'skill', icon:'🏃', cost:0, exhaust:false, rarity:'N', sellPrice:6,
+    desc:()=>`カードを <b>1枚</b> 引く（最大Lv.${DRAW_CARD_MAX_LV}）。` },
+  galeSlash: { id:'galeSlash', name:'疾風斬り', type:'atk', icon:'🌬️', cost:1, exhaust:false, rarity:'N', sellPrice:6,
+    desc:(lv)=>`<b>${12 + lv*3}</b> ダメージ。このターン2枚以内の使用なら追加<b>${6 + lv*2}</b>。` },
+  thornGuard: { id:'thornGuard', name:'茨の守備', type:'def', icon:'🌹', cost:1, exhaust:false, rarity:'N', sellPrice:6,
+    desc:(lv)=>`シールド <b>${10 + lv*3}</b> ＆ 敵に毒 <b>${4 + lv}</b>。` },
+  mireSpray: { id:'mireSpray', name:'沼気の散布', type:'skill', icon:'🌫️', cost:1, exhaust:false, rarity:'N', sellPrice:6,
+    desc:(lv)=>`敵に毒 <b>${7 + lv*2}</b> ＆ シールド <b>${7 + lv*2}</b>。` },
+  wardDraw: { id:'wardDraw', name:'防壁ドロー', type:'def', icon:'📘', cost:1, exhaust:false, rarity:'N', sellPrice:6,
+    desc:(lv)=>`シールド <b>${9 + lv*3}</b> ＆ <b>1枚</b>ドロー（最大Lv.${DRAW_CARD_MAX_LV}）。` },
+  chillHex: { id:'chillHex', name:'冷気の呪い', type:'skill', icon:'🧊', cost:1, exhaust:false, rarity:'N', sellPrice:6,
+    desc:(lv)=>`次の敵攻撃 <b>${Math.min(35, 18 + lv*3)}%減</b>（上限35%）＆シールド <b>${7 + lv*2}</b>。` },
+  flurryCut: { id:'flurryCut', name:'乱れ斬り', type:'atk', icon:'⚔️', cost:1, exhaust:false, rarity:'R', sellPrice:15,
+    desc:(lv)=>`<b>${6 + lv*2}</b> ダメージを<b>2回</b>与える。` },
+  aegisPulse: { id:'aegisPulse', name:'イージスパルス', type:'def', icon:'💠', cost:1, exhaust:false, rarity:'R', sellPrice:15,
+    desc:(lv)=>`シールド <b>${10 + lv*3}</b>。シールド12以上ならHP<b>${5 + lv*2}</b>回復。` },
+  rotTouch: { id:'rotTouch', name:'腐敗の接触', type:'atk', icon:'🦠', cost:1, exhaust:false, rarity:'R', sellPrice:15,
+    desc:(lv)=>`<b>${10 + lv*3}</b> ダメージ＆<b>毒 +${3 + lv}</b>。` },
+  focusDraw: { id:'focusDraw', name:'集中ドロー', type:'skill', icon:'🎯', cost:1, exhaust:false, rarity:'R', sellPrice:15,
+    desc:(lv)=>`<b>${Math.min(MAX_DRAW_PER_ACTION, 1 + Math.floor((lv+1)/2))}枚</b>ドロー＆マナ<b>+1</b>（上限5・最大Lv.${DRAW_CARD_MAX_LV}）。` },
+  omenDraw: { id:'omenDraw', name:'星読みの予兆', type:'skill', icon:'🌟', cost:1, exhaust:false, rarity:'R', sellPrice:15,
+    desc:(lv)=>`次ドロー<b>+1枚</b>＆シールド <b>${7 + lv*2}</b>（最大Lv.${DRAW_CARD_MAX_LV}）。` },
+  hasteDraw: { id:'hasteDraw', name:'前借の疾走', type:'skill', icon:'⏩', cost:1, exhaust:false, rarity:'R', sellPrice:15,
+    desc:()=>`今すぐ<b>1枚ドロー</b>＆次ドロー<b>+1枚</b>（最大Lv.${DRAW_CARD_MAX_LV}）。` },
+
+  crushingBlow: { id:'crushingBlow', name:'粉砕打撃', type:'atk', icon:'💥', cost:2, exhaust:false, rarity:'N', sellPrice:6,
+    desc:(lv)=>`<b>${19 + lv*5}</b> ダメージ。敵シールドがあれば追加<b>${9 + lv*3}</b>。` },
+  bastionWall: { id:'bastionWall', name:'バスティオン壁', type:'def', icon:'🏰', cost:2, exhaust:false, rarity:'N', sellPrice:6,
+    desc:(lv)=>`シールド <b>${18 + lv*5}</b>。次ターン開始時に盾<b>+${7 + lv*2}</b>残留。` },
+  vitalSurge: { id:'vitalSurge', name:'活力の波動', type:'skill', icon:'💚', cost:2, exhaust:false, rarity:'N', sellPrice:6,
+    desc:(lv)=>`HP <b>${15 + lv*4}</b> 回復＆シールド <b>${9 + lv*3}</b>。` },
+  plagueCloud: { id:'plagueCloud', name:'疫病の雲', type:'skill', icon:'☁️', cost:2, exhaust:false, rarity:'R', sellPrice:15,
+    desc:(lv)=>`敵に毒 <b>${9 + lv*3}</b> 付与＆次の敵攻撃 <b>${Math.min(35, 16 + lv*3)}%減</b>（上限35%）。` },
+  surgeDraw: { id:'surgeDraw', name:'魔力ドロー', type:'skill', icon:'🌀', cost:2, exhaust:false, rarity:'R', sellPrice:15,
+    desc:(lv)=>`<b>${Math.min(MAX_DRAW_PER_ACTION, 1 + Math.floor((lv+1)/2))}枚</b>ドロー＆シールド <b>${8 + lv*2}</b>（最大Lv.${DRAW_CARD_MAX_LV}）。` },
+  comboStrike: { id:'comboStrike', name:'連撃コンボ', type:'atk', icon:'🔥', cost:2, exhaust:false, rarity:'R', sellPrice:15,
+    desc:(lv,c)=>`<b>${15 + lv*4}</b>＋(使用数×<b>${3 + lv}</b>) ダメージ。` },
+  bastionCounter: { id:'bastionCounter', name:'反撃の城壁', type:'def', icon:'🛡️', cost:2, exhaust:false, rarity:'R', sellPrice:15,
+    desc:(lv)=>`シールド <b>${14 + lv*4}</b>。被弾時に<b>${14 + lv*4}</b> 反撃＆反撃発動で<b>次ドロー+1</b>。` },
+  hollowEdge: { id:'hollowEdge', name:'空虚の剣', type:'atk', icon:'🗡️', cost:2, exhaust:false, rarity:'R', sellPrice:15,
+    desc:(lv)=>`<b>${17 + lv*4}</b> ダメージ。手札5枚以下なら<b>1.45倍</b>。` },
+  grandDeckHit: { id:'grandDeckHit', name:'大陣の戦旗', type:'atk', icon:'🏴', cost:2, exhaust:false, rarity:'R', sellPrice:15,
+    desc:(lv)=>`<b>${16 + lv*4}</b> ダメージ。デッキ14枚以上なら<b>1.45倍</b>。` },
+  harmonyBlade: { id:'harmonyBlade', name:'調和の双剣', type:'atk', icon:'⚖️', cost:2, exhaust:false, rarity:'SR', sellPrice:30,
+    desc:(lv)=>`<b>${16 + lv*4}</b> ダメージ。均衡ハイランダー中なら<b>1.5倍＆シールド${7 + lv*2}</b>。` },
+  crimsonPact: { id:'crimsonPact', name:'紅蓮の代償', type:'atk', icon:'🩸', cost:2, exhaust:false, rarity:'SR', sellPrice:30,
+    desc:(lv)=>`自傷<b>${7}</b>し、<b>${30 + lv*8}</b> ダメージ＆<b>1枚ドロー</b>。` },
+  reincSlash: { id:'reincSlash', name:'輪廻の斬撃', type:'atk', icon:'🔄', cost:2, exhaust:false, rarity:'R', sellPrice:15,
+    desc:(lv)=>`<b>${15 + lv*4}</b>＋(転生×<b>${3 + lv}</b>) ダメージ。` },
+
+  sunderWave: { id:'sunderWave', name:'破砕の衝撃波', type:'atk', icon:'🌊', cost:3, exhaust:false, rarity:'R', sellPrice:15,
+    desc:(lv)=>`<b>${24 + lv*5}</b> ダメージ＆シールド <b>${10 + lv*3}</b>。` },
+  toxicNova: { id:'toxicNova', name:'トキシックノヴァ', type:'skill', icon:'🧪', cost:3, exhaust:false, rarity:'R', sellPrice:15,
+    desc:(lv)=>`敵に毒 <b>${11 + lv*3}</b> 付与＆毒ダメを即座に<b>${10 + lv*3}</b>与える。` },
+  dreadHowl: { id:'dreadHowl', name:'威圧の咆哮', type:'skill', icon:'🐺', cost:3, exhaust:false, rarity:'R', sellPrice:15,
+    desc:(lv)=>`次の敵攻撃 <b>${Math.min(35, 18 + lv*3)}%減</b>（上限35%）＆シールド <b>${12 + lv*3}</b>。` },
+  bulwarkRite: { id:'bulwarkRite', name:'守護の儀式', type:'def', icon:'⛩️', cost:3, exhaust:false, rarity:'R', sellPrice:15,
+    desc:(lv)=>`シールド <b>${19 + lv*5}</b> ＆ 次ドロー<b>+1枚</b>。` },
+  soulReaver: { id:'soulReaver', name:'ソウルリーヴァー', type:'atk', icon:'💀', cost:3, exhaust:true, rarity:'SR', sellPrice:30,
+    desc:(lv,c,bonus)=>`<b>${24 + lv*5 + (bonus||0)}</b> ダメージ。撃破で威力<b>永続+4</b>（消滅）。` },
+  chronoLock: { id:'chronoLock', name:'時空停止の雷', type:'special', icon:'⏳', cost:4, exhaust:true, rarity:'SR', sellPrice:30,
+    desc:(lv)=>`<b>${22 + lv*5}</b> ダメージ＆<b>1ターン気絶</b>（消滅）。` },
+  aegisSanctum: { id:'aegisSanctum', name:'聖域の盾', type:'def', icon:'✨', cost:4, exhaust:true, rarity:'SR', sellPrice:30,
+    desc:(lv)=>`シールド <b>${18 + lv*4}</b> ＆ 攻撃<b>1回無効</b>（消滅）。` },
+  reincAegis: { id:'reincAegis', name:'輪廻の鉄壁', type:'def', icon:'🔱', cost:3, exhaust:false, rarity:'SR', sellPrice:30,
+    desc:(lv)=>`シールド <b>${16 + lv*4 + (state?.reincarnations || 0)*3}</b>。被弾時に<b>${12 + lv*4 + (state?.reincarnations || 0)*2}</b> 反撃（敵盾ありで<b>+8</b>）。` },
+
+  titanSmash: { id:'titanSmash', name:'巨人の一撃', type:'atk', icon:'🌋', cost:3, exhaust:false, rarity:'R', sellPrice:15,
+    desc:(lv)=>`<b>${28 + lv*6}</b> ダメージ＆<b>敵シールド半減</b>。` },
+  colossusGuard: { id:'colossusGuard', name:'巨像の防壁', type:'def', icon:'🗿', cost:3, exhaust:false, rarity:'R', sellPrice:15,
+    desc:(lv)=>`シールド <b>${24 + lv*6}</b> ＆ <b>次の敵攻撃15%減</b>。` },
+  piercingLance: { id:'piercingLance', name:'貫通の突撃', type:'atk', icon:'🔱', cost:3, exhaust:false, rarity:'R', sellPrice:15,
+    desc:(lv)=>`シールド無視で <b>${24 + lv*6}</b> ダメージ。` },
+  venomCataclysm: { id:'venomCataclysm', name:'猛毒の災厄', type:'skill', icon:'☠️', cost:4, exhaust:true, rarity:'SR', sellPrice:30,
+    desc:(lv)=>`敵に毒 <b>${12 + lv*4}</b> 付与＆毒を<b>1.35倍</b>にする（消滅）。` },
+  eclipseImpact: { id:'eclipseImpact', name:'日食の剛撃', type:'atk', icon:'🌘', cost:4, exhaust:false, rarity:'SR', sellPrice:30,
+    desc:(lv)=>`<b>${31 + lv*7}</b> ダメージ。自分のHP60%以下で<b>1.4倍</b>。` },
+  ironVanguard: { id:'ironVanguard', name:'先陣の重盾', type:'def', icon:'🛡️', cost:4, exhaust:false, rarity:'SR', sellPrice:30,
+    desc:(lv)=>`シールド <b>${24 + lv*6}</b> ＆ HP <b>${9 + lv*3}</b> 回復。` },
+  cataclysmSwing: { id:'cataclysmSwing', name:'破滅の大車輪', type:'atk', icon:'🌀', cost:4, exhaust:false, rarity:'R', sellPrice:15,
+    desc:(lv,c)=>`<b>${32 + lv*7}</b>＋(使用数×<b>${4 + lv}</b>) ダメージ。` },
+  worldBastion: { id:'worldBastion', name:'世界城塞', type:'def', icon:'🏯', cost:4, exhaust:false, rarity:'R', sellPrice:15,
+    desc:(lv)=>`シールド <b>${26 + lv*7}</b>、HP <b>${10 + lv*3}</b> 回復＆反撃 <b>${8 + lv*2}</b>。` },
+  voidAnnihilate: { id:'voidAnnihilate', name:'虚無の断絶', type:'atk', icon:'🕳️', cost:5, exhaust:true, rarity:'SR', sellPrice:30,
+    desc:(lv)=>`シールド無視で <b>${42 + lv*9}</b> ダメージ（消滅）。` },
+  apocalypseWall: { id:'apocalypseWall', name:'終焉の結界', type:'def', icon:'🌌', cost:5, exhaust:true, rarity:'SR', sellPrice:30,
+    desc:(lv)=>`シールド <b>${30 + lv*7}</b> ＆ 攻撃<b>1回無効</b>（消滅）。` },
+  infernalSurge: { id:'infernalSurge', name:'業火の猛攻', type:'atk', icon:'🔥', cost:5, exhaust:true, rarity:'SR', sellPrice:30,
+    desc:(lv)=>`自傷<b>${8}</b>し、<b>${46 + lv*10}</b> ダメージ（消滅）。` },
+  reincJudgment: { id:'reincJudgment', name:'輪廻の断罪', type:'atk', icon:'⚖️', cost:5, exhaust:true, rarity:'SR', sellPrice:30,
+    desc:(lv)=>`<b>${31 + lv*7}</b>＋(転生×<b>${6 + lv*2}</b>) ダメージ（消滅）。` },
+
+  riskyForesight: { id:'riskyForesight', name:'借金の予知', type:'skill', icon:'📉', cost:1, exhaust:false, rarity:'R', sellPrice:15,
+    desc:()=>`今すぐ<b>2枚ドロー</b>。次ターン開始時ドロー<b>-1枚</b>（最大Lv.${DRAW_CARD_MAX_LV}）。` },
+  guardBreaker: { id:'guardBreaker', name:'防壁粉砕', type:'atk', icon:'🪓', cost:2, exhaust:false, rarity:'R', sellPrice:15,
+    desc:(lv)=>`<b>${17 + lv*4}</b> ダメージ＆敵シールドがあれば追加<b>${9 + lv*3}</b>。` },
+  venomsiphon: { id:'venomsiphon', name:'毒吸の霊薬', type:'skill', icon:'🧴', cost:1, exhaust:false, rarity:'R', sellPrice:15,
+    desc:(lv)=>`HPを <b>${9 + lv*3}</b> 回復（敵に毒があればさらに<b>+${5 + lv*2}</b>）。` },
+  chainOverdrive: { id:'chainOverdrive', name:'連鎖の極み', type:'atk', icon:'⚡', cost:2, exhaust:false, rarity:'SR', sellPrice:30,
+    desc:(lv,c)=>`<b>${15 + lv*4}</b>＋(使用数×<b>${3 + lv}</b>) ダメージ。3枚以上使用済なら<b>1.35倍</b>。` },
+  lastStandEdge: { id:'lastStandEdge', name:'土壇場の刃', type:'atk', icon:'🗡️', cost:1, exhaust:false, rarity:'SR', sellPrice:30,
+    desc:(lv)=>`<b>${14 + lv*4}</b> ダメージ。HP35%以下で<b>1.7倍</b>。` },
+  eternalCycle: { id:'eternalCycle', name:'永劫の輪廻', type:'special', icon:'♾️', cost:2, exhaust:true, rarity:'SR', sellPrice:30,
+    desc:(lv)=>`シールド <b>${12 + lv*3 + (state?.reincarnations || 0)*3}</b> ＆ 次ドロー<b>+1枚</b>（消滅）。` }
+};
+
+let uidCounter = 1;
+let pendingRecallCard = null;
+
+function makeCard(defId, lv = 0, tempExhaust = false, permBonus = 0) {
+  const cappedLv = Math.min(lv, getCardMaxLv(defId));
+  if (state && state.discovered && !state.discovered.includes(defId)) {
+    state.discovered.push(defId);
+  }
+  return { uid: uidCounter++, defId, lv: cappedLv, tempExhaust, permBonus };
+}
+
+let state = {
+  floor: 1, reincarnations: 0, coins: 60, discovered: [],
+  perks: { maxHp: 0, mana: 0, draw: 0, baseLv: 0, regenPct: 0, atkMult: 0 },
+  player: {
+    hp: 100, maxHp: 100, shield: 0, mana: 3, maxMana: 3,
+    nullify: 0, manaDebuff: 0, weak: 0, enemyAtkReductionPct: 0,
+    nextDrawBonus: 0, nextTurnDrawPenalty: 0, counterDmg: 0, counterDrawOnHit: 0, nextTurnShieldKeep: 0
+  },
+  deck: [], pool: [], drawPile: [], hand: [], discardPile: [], playedPile: [],
+  playedThisTurn: 0,
+  lastRewardCard: null,
+  enemy: { name:'', icon:'', hp:50, maxHp:50, shield:0, baseAtk:8, intentType:'normal', intentVal:8, poison:0, stun:0, isBoss:false },
+  upgradesLeft: 0
+};
+
+function addPlayerMana(delta) {
+  state.player.mana = Math.min(MAX_MANA_CAP, Math.max(0, state.player.mana + delta));
+}
+
+function getPoolCountByDefId(defId) {
+  return state.pool.filter(c => c.defId === defId).length;
+}
+
+function getDeckAnalysis() {
+  const ids = state.deck.map(c => c.defId);
+  const noDuplicates = (new Set(ids).size === ids.length);
+  let atkCount = 0;
+  let supCount = 0;
+  state.deck.forEach(c => {
+    const def = CARD_DEFS[c.defId];
+    if (!def) return;
+    if (def.type === 'atk') atkCount++;
+    else if (def.type === 'def' || def.type === 'skill') supCount++;
+  });
+  const isBalanced = (atkCount === supCount && atkCount > 0);
+  const isHighlander = (noDuplicates && isBalanced);
+  let styleId = 'standard';
+  let styleName = '標準スタイル';
+  let styleDesc = 'ボーナスなし（重複なし＋攻撃と補助を同数にすると均衡ハイランダー発動）';
+  if (isHighlander) {
+    styleId = 'equilibrium';
+    styleName = '⚖️ 均衡ハイランダー';
+    styleDesc = 'ハイランダー効果有効 ＋ 毎ターン開始時シールド +4';
+  } else if (atkCount >= supCount + 2) {
+    styleId = 'berserker';
+    styleName = '⚔️ 攻撃特化型';
+    styleDesc = '全攻撃カードのダメージ +15%';
+  } else if (supCount >= atkCount + 2) {
+    styleId = 'fortress';
+    styleName = '🛡️ 鉄壁・技巧型';
+    styleDesc = 'シールド獲得量＆HP回復量 +20%';
+  }
+  return { noDuplicates, atkCount, supCount, isBalanced, isHighlander, styleId, styleName, styleDesc };
+}
+
+function isHighlander() { return getDeckAnalysis().isHighlander; }
+
+function clampPerks() {
+  state.perks.maxHp = Math.max(0, state.perks.maxHp || 0);
+  state.perks.mana = Math.min(MAX_MANA_PERK, Math.max(0, state.perks.mana || 0));
+  state.perks.draw = Math.min(MAX_DRAW_PERK, Math.max(0, state.perks.draw || 0));
+  state.perks.regenPct = Math.min(MAX_REGEN_PERK, Math.max(0, state.perks.regenPct || 0));
+  state.perks.baseLv = Math.min(MAX_BASE_LV_PERK, Math.max(0, state.perks.baseLv || 0));
+  state.perks.atkMult = Math.max(0, state.perks.atkMult || 0);
+}
+
+function getMaxManaAllowed() {
+  return Math.min(MAX_MANA_CAP, 3 + (state.perks.mana || 0));
+}
+
+function autoSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify({ uidCounter, state })); } catch (e) {} }
+function manualSave() { autoSave(); log('💾 現在の進行状況をブラウザに保存しました！'); }
+
+function loadSaveData() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.state) {
+      uidCounter = parsed.uidCounter || 100;
+      state = parsed.state;
+      if (!state.discovered) state.discovered = [];
+      if (!state.playedPile) state.playedPile = [];
+      if (!state.perks) state.perks = { maxHp: 0, mana: 0, draw: 0, baseLv: 0, regenPct: 0, atkMult: 0 };
+      state.perks.regenPct = state.perks.regenPct || 0;
+      state.perks.atkMult = state.perks.atkMult || 0;
+      state.player.counterDmg = state.player.counterDmg || 0;
+      state.player.counterDrawOnHit = state.player.counterDrawOnHit || 0;
+      state.player.enemyAtkReductionPct = state.player.enemyAtkReductionPct || 0;
+      state.player.nextDrawBonus = state.player.nextDrawBonus || 0;
+      state.player.nextTurnDrawPenalty = state.player.nextTurnDrawPenalty || 0;
+      state.player.nextTurnShieldKeep = state.player.nextTurnShieldKeep || 0;
+      if (Array.isArray(state.hand) && state.hand.length > MAX_HAND_SIZE) {
+        const overflow = state.hand.splice(MAX_HAND_SIZE);
+        state.discardPile.push(...overflow);
+      }
+      state.deck = state.deck.filter(c => !!CARD_DEFS[c.defId]);
+      state.pool = state.pool.filter(c => !!CARD_DEFS[c.defId]);
+      state.deck.concat(state.pool).forEach(c => {
+        c.lv = Math.min(c.lv || 0, getCardMaxLv(c.defId));
+        if (!state.discovered.includes(c.defId)) state.discovered.push(c.defId);
+      });
+      clampPerks();
+      state.player.maxMana = getMaxManaAllowed();
+      state.player.mana = Math.min(MAX_MANA_CAP, state.player.mana);
+      return true;
+    }
+  } catch (e) {}
+  return false;
+}
+
+function deleteSaveData() {
+  if (!confirm('保存されているすべての進行データを削除し、最初からやり直しますか？')) return;
+  localStorage.removeItem(SAVE_KEY);
+  uidCounter = 1;
+  initGame(false);
+  log('🗑 セーブデータを削除し、新しいゲームを開始しました（初期手札4枚・手札上限9枚・マナ上限5）。');
+}
+
+function initGame(isReincarnation = false) {
+  if (!isReincarnation) {
+    state.reincarnations = 0;
+    state.coins = 60;
+    state.discovered = [];
+    state.lastRewardCard = null;
+    state.perks = { maxHp: 0, mana: 0, draw: 0, baseLv: 0, regenPct: 0, atkMult: 0 };
+    state.deck = [
+      makeCard('strike'), makeCard('strike'), makeCard('strike'),
+      makeCard('heavyStrike'), makeCard('shieldBash'), makeCard('venomFang'),
+      makeCard('legion'), makeCard('chain'),
+      makeCard('guard'), makeCard('guard'), makeCard('guard'),
+      makeCard('heal'), makeCard('heal'),
+      makeCard('mana'), makeCard('draw'), makeCard('poison')
+    ];
+    state.pool = [];
+  } else {
+    state.reincarnations++;
+    clampPerks();
+    state.deck.forEach(c => c.lv = Math.min(getCardMaxLv(c.defId), Math.max(c.lv, state.perks.baseLv)));
+    state.pool.forEach(c => c.lv = Math.min(getCardMaxLv(c.defId), Math.max(c.lv, state.perks.baseLv)));
+  }
+  state.floor = 1;
+  state.player.maxHp = 100 + state.perks.maxHp * 40;
+  state.player.hp = state.player.maxHp;
+  state.player.maxMana = getMaxManaAllowed();
+  startBattle();
+}
+
+function rollEnemyIntent(isFirstTurn = false) {
+  const e = state.enemy;
+  if (e.intentType === 'charge') { e.intentType = 'heavy'; e.intentVal = Math.round(e.baseAtk * 2.1); return; }
+  const r = Math.random();
+  if (e.isBoss && !isFirstTurn && r < 0.30) {
+    const skills = ['bossCurse', 'bossWeak', 'bossRegen'];
+    e.intentType = skills[Math.floor(Math.random() * skills.length)];
+    e.intentVal = e.intentType === 'bossRegen' ? Math.round(e.maxHp * 0.08) : 1;
+    return;
+  }
+  if (r < 0.45) { e.intentType = 'normal'; e.intentVal = e.baseAtk; }
+  else if (r < 0.70) { e.intentType = 'multi'; e.intentVal = Math.max(2, Math.round(e.baseAtk * 0.55)); }
+  else if (r < 0.88) { e.intentType = 'defend'; e.intentVal = Math.round(e.maxHp * 0.16); }
+  else { e.intentType = 'charge'; e.intentVal = 0; }
+}
+
+function startBattle() {
+  const f = state.floor;
+  const isBoss = (f % 10 === 0);
+  const enemyHp = Math.round((isBoss ? 140 : 45) + (f - 1) * (isBoss ? 65 : 22));
+  const enemies = [
+    { name:'スライム', icon:'👾' },
+    { name:'古代ゴーレム', icon:'🗿' },
+    { name:'深淵の魔導士', icon:'🧙‍♂️' },
+    { name:'クリスタルナイト', icon:'🛡️' }
+  ];
+  const pick = enemies[(f - 1) % enemies.length];
+  state.enemy = {
+    name: isBoss ? `【BOSS】深淵の支配者 Lv.${f}` : `${pick.name} (Lv.${f})`,
+    icon: isBoss ? '🐉' : pick.icon,
+    maxHp: enemyHp, hp: enemyHp,
+    shield: 0, baseAtk: Math.round((isBoss ? 14 : 7) + (f - 1) * (isBoss ? 3.5 : 2)),
+    intentType: 'normal', intentVal: 8, poison: 0, stun: 0, isBoss
+  };
+  rollEnemyIntent(true);
+  const analysis = getDeckAnalysis();
+  state.player.shield = (analysis.styleId === 'equilibrium') ? 4 : 0;
+  state.player.nullify = 0;
+  state.player.manaDebuff = 0;
+  state.player.weak = 0;
+  state.player.enemyAtkReductionPct = 0;
+  state.player.nextDrawBonus = 0;
+  state.player.nextTurnDrawPenalty = 0;
+  state.player.counterDmg = 0;
+  state.player.counterDrawOnHit = 0;
+  state.player.nextTurnShieldKeep = 0;
+  state.player.maxMana = getMaxManaAllowed();
+  state.drawPile = shuffle(state.deck.map(c => ({ ...c })));
+  state.hand = [];
+  state.discardPile = [];
+  state.playedPile = [];
+  state.playedThisTurn = 0;
+  drawCards(INITIAL_HAND_SIZE, true);
+  state.player.mana = state.player.maxMana;
+  log(`${state.floor}F 戦闘開始！ [${analysis.styleName}] で出撃！（初期手札${state.hand.length}枚・上限${MAX_HAND_SIZE}枚・マナ${state.player.mana}/${state.player.maxMana}）`);
+  autoSave();
+  render();
+}
+
+function shuffle(arr) {
+  const copy = arr.slice();
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const temp = copy[i]; copy[i] = copy[j]; copy[j] = temp;
+  }
+  return copy;
+}
+
+function drawCards(num, ignoreActionCap = false) {
+  const availableSlots = Math.max(0, MAX_HAND_SIZE - state.hand.length);
+  if (availableSlots === 0) {
+    state.player.nextDrawBonus = 0;
+    return 0;
+  }
+
+  const bonus = state.player.nextDrawBonus || 0;
+  state.player.nextDrawBonus = 0;
+  const requested = Math.max(0, num + bonus);
+  const allowed = Math.min(
+    availableSlots,
+    ignoreActionCap ? requested : Math.min(MAX_DRAW_PER_ACTION, requested)
+  );
+
+  let drawn = 0;
+  for (let i = 0; i < allowed; i++) {
+    if (state.hand.length >= MAX_HAND_SIZE) break;
+    if (state.drawPile.length === 0) {
+      if (state.discardPile.length === 0) break;
+      state.drawPile = shuffle(state.discardPile);
+      state.discardPile = [];
+    }
+    const nextCard = state.drawPile.pop();
+    if (nextCard) { state.hand.push(nextCard); drawn++; }
+  }
+  if (drawn > 0) playSFX('draw');
+  return drawn;
+}
+
+function dealDamageToEnemy(rawDmg, pierceShield = false) {
+  let totalCalc = rawDmg * (1 + (state.perks.atkMult || 0) * 0.1);
+  if (getDeckAnalysis().styleId === 'berserker') totalCalc *= 1.15;
+  if (state.player.weak > 0) totalCalc *= 0.75;
+  totalCalc = Math.round(totalCalc);
+
+  let dispDmg = totalCalc;
+  if (!pierceShield && state.enemy.shield > 0) {
+    const blocked = Math.min(state.enemy.shield, totalCalc);
+    state.enemy.shield -= blocked;
+    totalCalc -= blocked;
+  }
+  if (totalCalc > 0) state.enemy.hp = Math.max(0, state.enemy.hp - totalCalc);
+  playSFX(dispDmg >= 35 ? 'heavy' : 'attack');
+  triggerShake(dispDmg >= 45 ? 'main-screen' : 'enemy-zone');
+  showPopup('enemy-zone', `-${dispDmg}`, dispDmg >= 35 ? '#f3d285' : '#ff7b7b');
+  return dispDmg;
+}
+
+function gainPlayerShield(rawShield) {
+  const val = (getDeckAnalysis().styleId === 'fortress') ? Math.round(rawShield * 1.2) : rawShield;
+  state.player.shield += val;
+  playSFX('shield');
+  showPopup('player-zone', `🛡+${val}`, '#8ac6ff');
+  return val;
+}
+
+function healPlayer(rawHeal, isRegen = false) {
+  const mult = (!isRegen && getDeckAnalysis().styleId === 'fortress') ? 1.2 : 1.0;
+  const val = Math.round(rawHeal * mult);
+  const before = state.player.hp;
+  state.player.hp = Math.min(state.player.maxHp, state.player.hp + val);
+  const actual = state.player.hp - before;
+  if (actual > 0) {
+    playSFX('heal');
+    showPopup('player-zone', `💚+${actual}`, '#70d6a8');
+  }
+  return actual;
+}
+
+function openDiscardPickModal(card) {
+  pendingRecallCard = card;
+  const grid = document.getElementById('discard-pick-grid');
+  grid.innerHTML = '';
+  state.discardPile.forEach((dc, idx) => {
+    grid.appendChild(createCardElement(dc, () => confirmRecallCard(idx), '選択して回収'));
+  });
+  document.getElementById('discard-pick-modal').classList.add('active');
+}
+
+function confirmRecallCard(discardIdx) {
+  if (!pendingRecallCard) return;
+  if (state.hand.length >= MAX_HAND_SIZE) {
+    cancelDiscardPick();
+    log(`手札が上限（${MAX_HAND_SIZE}枚）のため回収できませんでした。`);
+    return;
+  }
+  const picked = state.discardPile.splice(discardIdx, 1)[0];
+  if (picked && state.hand.length < MAX_HAND_SIZE) {
+    state.hand.push(picked);
+    playSFX('draw');
+    log(`🕯️ 捨札から「${CARD_DEFS[picked.defId].name}」を回収しました！（消滅）`);
+  }
+  pendingRecallCard = null;
+  closeModal('discard-pick-modal');
+  state.playedThisTurn++;
+  if (state.enemy.hp <= 0) { onBattleWin(); return; }
+  autoSave();
+  render();
+}
+
+function cancelDiscardPick() {
+  if (!pendingRecallCard) return;
+  const def = CARD_DEFS[pendingRecallCard.defId];
+  const actualCost = pendingRecallCard.tempCost !== undefined ? pendingRecallCard.tempCost : def.cost;
+  addPlayerMana(actualCost);
+  if (state.hand.length < MAX_HAND_SIZE) {
+    state.hand.push(pendingRecallCard);
+  } else {
+    state.discardPile.push(pendingRecallCard);
+  }
+  pendingRecallCard = null;
+  closeModal('discard-pick-modal');
+  log('魂の呼び戻しをキャンセルし、マナを戻しました。');
+  render();
+}
+
+function playCard(index) {
+  if (bgmEnabled && !bgmTimer) startBGMLoop();
+  const card = state.hand[index];
+  if (!card) return;
+  const def = CARD_DEFS[card.defId];
+  if (!def) return;
+  const actualCost = card.tempCost !== undefined ? card.tempCost : def.cost;
+  if (state.player.mana < actualCost) { log('マナが足りません！'); return; }
+
+  if (card.defId === 'soulRecall') {
+    if (state.discardPile.length === 0) {
+      log('捨札にカードがないため「魂の呼び戻し」は使えません。');
+      return;
+    }
+    if (state.hand.length >= MAX_HAND_SIZE) {
+      log(`手札が上限（${MAX_HAND_SIZE}枚）のため回収できません。`);
+      return;
+    }
+    state.player.mana -= actualCost;
+    state.hand.splice(index, 1);
+    openDiscardPickModal(card);
+    return;
+  }
+
+  state.player.mana -= actualCost;
+  state.hand.splice(index, 1);
+  const lv = card.lv;
+  const cCount = state.playedThisTurn;
+  let rawDmg = 0;
+  let pierceShield = false;
+
+  switch (card.defId) {
+    case 'strike': {
+      rawDmg = 16 + lv * 4;
+      if (state.enemy.shield > 0) gainPlayerShield(5 + lv);
+      break;
+    }
+    case 'heavyStrike': {
+      rawDmg = (25 + lv * 7) + (state.enemy.shield > 0 ? (8 + lv * 3) : 0);
+      gainPlayerShield(10 + lv * 3);
+      break;
+    }
+    case 'venomFang': {
+      rawDmg = 13 + lv * 4;
+      const addP = 4 + lv;
+      state.enemy.poison += addP;
+      showPopup('enemy-zone', `☠️+${addP}`, '#70d6a8');
+      break;
+    }
+    case 'guard': {
+      gainPlayerShield(14 + lv * 4);
+      healPlayer(4 + lv);
+      break;
+    }
+    case 'counterStance': {
+      gainPlayerShield(10 + lv * 3);
+      const venomBonus = state.enemy.poison > 0 ? (6 + lv * 2) : 0;
+      state.player.counterDmg += (15 + lv * 5) + venomBonus;
+      break;
+    }
+    case 'shieldBash': { const v = 12 + lv * 4; rawDmg = v; gainPlayerShield(11 + lv * 3); break; }
+    case 'fortressSlam': rawDmg = state.player.shield + 8 + lv * 4; break;
+    case 'heal': healPlayer(20 + lv * 5); break;
+    case 'mana': {
+      const gain = 1 + Math.floor((lv + 1) / 3);
+      addPlayerMana(gain);
+      playSFX('heal');
+      showPopup('player-zone', `💎+${gain}`, '#8ac6ff');
+      break;
+    }
+    case 'draw': drawCards(2 + Math.floor(lv / 2)); break;
+    case 'highlanderDraw': {
+      drawCards(2);
+      if (isHighlander()) {
+        const mg = 1 + Math.floor((lv + 1) / 2);
+        addPlayerMana(mg);
+        showPopup('player-zone', `💎+${mg}`, '#d2bdf5');
+      }
+      break;
+    }
+    case 'mulligan': {
+      const disc = state.hand.length;
+      state.discardPile.push(...state.hand);
+      state.hand = [];
+      drawCards(disc + 1 + lv);
+      break;
+    }
+    case 'chainDraw': {
+      drawCards(1);
+      if (cCount >= 1) {
+        const mg = 1 + Math.floor((lv + 1) / 2);
+        addPlayerMana(mg);
+        showPopup('player-zone', `💎+${mg}`, '#8ac6ff');
+      }
+      break;
+    }
+    case 'chain': rawDmg = (10 + lv * 3) + cCount * (3 + lv); break;
+    case 'desperation': {
+      rawDmg = 17 + lv * 5;
+      const ratio = state.player.hp / state.player.maxHp;
+      if (ratio <= 0.35) rawDmg = Math.round(rawDmg * 2.6);
+      else if (ratio <= 0.6) rawDmg = Math.round(rawDmg * 1.8);
+      break;
+    }
+    case 'voidBlade': rawDmg = 14 + lv * 4; if (state.hand.length <= 3) rawDmg = Math.round(rawDmg * 1.7); break;
+    case 'legion':
+      rawDmg = 13 + lv * 4;
+      if (state.deck.length >= 13) rawDmg = Math.round(rawDmg * 1.6);
+      break;
+    case 'highlander':
+      rawDmg = 15 + lv * 4;
+      if (isHighlander()) { rawDmg = Math.round(rawDmg * 1.9); drawCards(1); }
+      break;
+    case 'frenzy': {
+      const disc = state.hand.length;
+      state.discardPile.push(...state.hand);
+      state.hand = [];
+      rawDmg = disc * (9 + lv * 3);
+      break;
+    }
+    case 'poison': {
+      const pVal = 9 + lv * 3;
+      state.enemy.poison += pVal;
+      playSFX('shield');
+      showPopup('enemy-zone', `☠️+${pVal}`, '#70d6a8');
+      break;
+    }
+    case 'venomBurst': {
+      if (state.enemy.poison > 0) {
+        const burstDmg = state.enemy.poison + 4 + lv * 4;
+        dealDamageToEnemy(burstDmg);
+        state.enemy.poison = Math.floor(state.enemy.poison / 2);
+      }
+      break;
+    }
+    case 'blood': {
+      const sd = Math.max(1, Math.floor(state.player.hp * 0.20));
+      state.player.hp = Math.max(1, state.player.hp - sd);
+      addPlayerMana(2);
+      playSFX('hurt');
+      showPopup('player-zone', `-${sd} / 💎+2`, '#ff7b7b');
+      drawCards(1 + Math.floor((lv + 1) / 3));
+      break;
+    }
+    case 'mirror':
+      if (state.hand.length > 0 && state.hand.length < MAX_HAND_SIZE) {
+        const t = state.hand[0];
+        state.hand.push({ ...t, uid: uidCounter++, tempExhaust: true, tempCost: 0 });
+        if (lv >= 3 && state.hand.length < MAX_HAND_SIZE) drawCards(1);
+        playSFX('draw');
+      }
+      break;
+    case 'soul': rawDmg = 16 + lv * 4 + (card.permBonus || 0); break;
+    case 'thunder': rawDmg = 36 + lv * 9; state.enemy.stun = 1; break;
+    case 'zeroWall':
+      state.player.nullify += 1;
+      gainPlayerShield(6 + lv * 5);
+      break;
+    case 'astralEcho':
+      rawDmg = 20 + lv * 5 + (cCount >= 1 ? (15 + lv * 4) : 0);
+      break;
+    case 'reincarnationBlade':
+      rawDmg = (22 + lv * 5) + (state.reincarnations || 0) * (6 + lv * 2);
+      break;
+    case 'eternalBarrier': {
+      gainPlayerShield(20 + lv * 5);
+      state.player.nullify += 1;
+      state.player.counterDmg += 18 + lv * 5;
+      break;
+    }
+    case 'abyssalVenom': {
+      state.enemy.poison += 10 + lv * 4;
+      if (state.enemy.poison > 0) {
+        dealDamageToEnemy(state.enemy.poison);
+        state.enemy.poison = Math.max(0, Math.round(state.enemy.poison * 1.5));
+      }
+      break;
+    }
+
+    case 'quickStep': {
+      gainPlayerShield(7 + lv * 2);
+      state.player.enemyAtkReductionPct = Math.max(state.player.enemyAtkReductionPct, 15);
+      break;
+    }
+    case 'quickKnife': {
+      rawDmg = (9 + lv * 3) + (cCount >= 1 ? (4 + lv) : 0);
+      break;
+    }
+    case 'twinSlash': {
+      const perHit = 8 + lv * 3;
+      dealDamageToEnemy(perHit);
+      if (state.enemy.hp > 0) dealDamageToEnemy(perHit);
+      state.playedThisTurn++;
+      if (state.enemy.hp <= 0) { onBattleWin(); return; }
+      autoSave();
+      render();
+      return;
+    }
+    case 'shieldBreak': {
+      rawDmg = (12 + lv * 3) + (state.enemy.shield > 0 ? (7 + lv * 3) : 0);
+      break;
+    }
+    case 'venomShield': {
+      gainPlayerShield((10 + lv * 3) + Math.floor(state.enemy.poison / 2));
+      break;
+    }
+    case 'reincBlessing': {
+      gainPlayerShield((11 + lv * 3) + (state.reincarnations || 0) * 3);
+      break;
+    }
+    case 'ironFortress': {
+      gainPlayerShield(26 + lv * 7);
+      healPlayer(8 + lv * 3);
+      break;
+    }
+    case 'greatHammer':
+      rawDmg = 28 + lv * 7;
+      pierceShield = true;
+      break;
+    case 'doomsdayStrike':
+      rawDmg = 56 + lv * 14;
+      if (state.player.hp <= state.player.maxHp * 0.5) rawDmg = Math.round(rawDmg * 1.6);
+      break;
+    case 'intimidateRoar': {
+      const red = Math.min(40, 20 + lv * 4);
+      state.player.enemyAtkReductionPct = Math.max(state.player.enemyAtkReductionPct, red);
+      playSFX('shield');
+      showPopup('enemy-zone', `🦁攻撃-${red}%`, '#f3d285');
+      break;
+    }
+    case 'weakenSeal': {
+      const red = Math.min(45, 22 + lv * 4);
+      const pAdd = 3 + lv;
+      state.player.enemyAtkReductionPct = Math.max(state.player.enemyAtkReductionPct, red);
+      state.enemy.poison += pAdd;
+      playSFX('shield');
+      showPopup('enemy-zone', `🔻-${red}% / ☠️+${pAdd}`, '#70d6a8');
+      break;
+    }
+    case 'advanceDraw': {
+      const addD = 1 + Math.floor((lv + 1) / 2);
+      state.player.nextDrawBonus += addD;
+      playSFX('draw');
+      showPopup('player-zone', `📌次ドロー+${addD}`, '#8ac6ff');
+      break;
+    }
+    case 'tacticalDraw': {
+      drawCards((1 + Math.floor((lv + 1) / 2)) + (cCount >= 1 ? 1 : 0));
+      break;
+    }
+    case 'greedyDraw': {
+      drawCards(2);
+      state.player.nextTurnDrawPenalty += 1;
+      break;
+    }
+    case 'forbiddenDraw': {
+      drawCards(3);
+      state.player.nextTurnDrawPenalty += 1;
+      break;
+    }
+
+    case 'jabStrike': {
+      rawDmg = 8 + lv * 3;
+      gainPlayerShield(5 + lv * 2);
+      state.player.nextDrawBonus += 1;
+      break;
+    }
+    case 'sparkBolt': rawDmg = (7 + lv * 2) + cCount * (3 + lv); break;
+    case 'bucklerUp': {
+      gainPlayerShield(8 + lv * 3);
+      state.player.enemyAtkReductionPct = Math.max(state.player.enemyAtkReductionPct, 10);
+      break;
+    }
+    case 'herbDraft': {
+      healPlayer(11 + lv * 3);
+      if (state.enemy.poison > 0) {
+        const cured = Math.min(state.enemy.poison, 5 + lv * 2);
+        state.enemy.poison -= cured;
+        showPopup('enemy-zone', `🌿毒-${cured}`, '#70d6a8');
+      } else if (state.player.weak > 0) {
+        state.player.weak = 0;
+        showPopup('player-zone', '🌿虚弱解除', '#70d6a8');
+      } else if (state.player.manaDebuff > 0) {
+        state.player.manaDebuff = 0;
+        showPopup('player-zone', '🌿呪い解除', '#70d6a8');
+      }
+      break;
+    }
+    case 'swiftDraw': drawCards(1); break;
+    case 'galeSlash': rawDmg = (12 + lv * 3) + (cCount <= 2 ? (6 + lv * 2) : 0); break;
+    case 'thornGuard': gainPlayerShield(10 + lv * 3); state.enemy.poison += 4 + lv; showPopup('enemy-zone', `☠️+${4 + lv}`, '#70d6a8'); break;
+    case 'mireSpray': state.enemy.poison += 7 + lv * 2; gainPlayerShield(7 + lv * 2); showPopup('enemy-zone', `☠️+${7 + lv * 2}`, '#70d6a8'); break;
+    case 'wardDraw': gainPlayerShield(9 + lv * 3); drawCards(1); break;
+    case 'chillHex': {
+      const red = Math.min(35, 18 + lv * 3);
+      state.player.enemyAtkReductionPct = Math.max(state.player.enemyAtkReductionPct, red);
+      gainPlayerShield(7 + lv * 2);
+      break;
+    }
+    case 'flurryCut': {
+      const h = 6 + lv * 2;
+      for (let i = 0; i < 2; i++) {
+        if (state.enemy.hp <= 0) break;
+        dealDamageToEnemy(h);
+      }
+      state.playedThisTurn++;
+      if (state.enemy.hp <= 0) { onBattleWin(); return; }
+      autoSave();
+      render();
+      return;
+    }
+    case 'aegisPulse': {
+      gainPlayerShield(10 + lv * 3);
+      if (state.player.shield >= 12) healPlayer(5 + lv * 2);
+      break;
+    }
+    case 'rotTouch':
+      rawDmg = 10 + lv * 3;
+      state.enemy.poison += 3 + lv;
+      showPopup('enemy-zone', `☠️+${3 + lv}`, '#70d6a8');
+      break;
+    case 'focusDraw': drawCards(1 + Math.floor((lv + 1) / 2)); addPlayerMana(1); showPopup('player-zone', '💎+1', '#8ac6ff'); break;
+    case 'omenDraw': state.player.nextDrawBonus += 1; gainPlayerShield(7 + lv * 2); break;
+    case 'hasteDraw': drawCards(1); state.player.nextDrawBonus += 1; break;
+
+    case 'crushingBlow': rawDmg = (19 + lv * 5) + (state.enemy.shield > 0 ? (9 + lv * 3) : 0); break;
+    case 'bastionWall':
+      gainPlayerShield(18 + lv * 5);
+      state.player.nextTurnShieldKeep += 7 + lv * 2;
+      showPopup('player-zone', `🏰残留+${7 + lv * 2}`, '#8ac6ff');
+      break;
+    case 'vitalSurge': healPlayer(15 + lv * 4); gainPlayerShield(9 + lv * 3); break;
+    case 'plagueCloud': {
+      state.enemy.poison += 9 + lv * 3;
+      const red = Math.min(35, 16 + lv * 3);
+      state.player.enemyAtkReductionPct = Math.max(state.player.enemyAtkReductionPct, red);
+      showPopup('enemy-zone', `☠️+${9 + lv * 3}`, '#70d6a8');
+      break;
+    }
+    case 'surgeDraw': drawCards(1 + Math.floor((lv + 1) / 2)); gainPlayerShield(8 + lv * 2); break;
+    case 'comboStrike': rawDmg = (15 + lv * 4) + cCount * (3 + lv); break;
+    case 'bastionCounter':
+      gainPlayerShield(14 + lv * 4);
+      state.player.counterDmg += 14 + lv * 4;
+      state.player.counterDrawOnHit += 1;
+      break;
+    case 'hollowEdge': rawDmg = Math.round((17 + lv * 4) * (state.hand.length <= 5 ? 1.45 : 1)); break;
+    case 'grandDeckHit': rawDmg = Math.round((16 + lv * 4) * (state.deck.length >= 14 ? 1.45 : 1)); break;
+    case 'harmonyBlade':
+      rawDmg = 16 + lv * 4;
+      if (isHighlander()) { rawDmg = Math.round(rawDmg * 1.5); gainPlayerShield(7 + lv * 2); }
+      break;
+    case 'crimsonPact': {
+      state.player.hp = Math.max(1, state.player.hp - 7);
+      showPopup('player-zone', '-7', '#ff7b7b');
+      rawDmg = 30 + lv * 8;
+      drawCards(1);
+      break;
+    }
+    case 'reincSlash': rawDmg = (15 + lv * 4) + (state.reincarnations || 0) * (3 + lv); break;
+
+    case 'sunderWave':
+      rawDmg = 24 + lv * 5;
+      gainPlayerShield(10 + lv * 3);
+      break;
+    case 'toxicNova':
+      state.enemy.poison += 11 + lv * 3;
+      dealDamageToEnemy(10 + lv * 3);
+      break;
+    case 'dreadHowl': {
+      const red = Math.min(35, 18 + lv * 3);
+      state.player.enemyAtkReductionPct = Math.max(state.player.enemyAtkReductionPct, red);
+      gainPlayerShield(12 + lv * 3);
+      break;
+    }
+    case 'bulwarkRite': gainPlayerShield(19 + lv * 5); state.player.nextDrawBonus += 1; break;
+    case 'soulReaver': rawDmg = 24 + lv * 5 + (card.permBonus || 0); break;
+    case 'chronoLock': rawDmg = 22 + lv * 5; state.enemy.stun = 1; break;
+    case 'aegisSanctum': gainPlayerShield(18 + lv * 4); state.player.nullify += 1; break;
+    case 'reincAegis': {
+      gainPlayerShield((16 + lv * 4) + (state.reincarnations || 0) * 3);
+      const shieldBonus = state.enemy.shield > 0 ? 8 : 0;
+      state.player.counterDmg += (12 + lv * 4) + (state.reincarnations || 0) * 2 + shieldBonus;
+      break;
+    }
+
+    case 'titanSmash':
+      rawDmg = 28 + lv * 6;
+      if (state.enemy.shield > 0) {
+        const shRed = Math.ceil(state.enemy.shield * 0.5);
+        state.enemy.shield = Math.max(0, state.enemy.shield - shRed);
+        showPopup('enemy-zone', `🛡-${shRed}`, '#f3d285');
+      }
+      break;
+    case 'colossusGuard':
+      gainPlayerShield(24 + lv * 6);
+      state.player.enemyAtkReductionPct = Math.max(state.player.enemyAtkReductionPct, 15);
+      break;
+    case 'piercingLance': rawDmg = 24 + lv * 6; pierceShield = true; break;
+    case 'venomCataclysm':
+      state.enemy.poison += 12 + lv * 4;
+      state.enemy.poison = Math.max(0, Math.round(state.enemy.poison * 1.35));
+      showPopup('enemy-zone', `☠️1.35倍`, '#70d6a8');
+      break;
+    case 'eclipseImpact':
+      rawDmg = 31 + lv * 7;
+      if (state.player.hp <= state.player.maxHp * 0.6) rawDmg = Math.round(rawDmg * 1.4);
+      break;
+    case 'ironVanguard': gainPlayerShield(24 + lv * 6); healPlayer(9 + lv * 3); break;
+    case 'cataclysmSwing': rawDmg = (32 + lv * 7) + cCount * (4 + lv); break;
+    case 'worldBastion': gainPlayerShield(26 + lv * 7); healPlayer(10 + lv * 3); state.player.counterDmg += 8 + lv * 2; break;
+    case 'voidAnnihilate': rawDmg = 42 + lv * 9; pierceShield = true; break;
+    case 'apocalypseWall': gainPlayerShield(30 + lv * 7); state.player.nullify += 1; break;
+    case 'infernalSurge': {
+      state.player.hp = Math.max(1, state.player.hp - 8);
+      showPopup('player-zone', '-8', '#ff7b7b');
+      rawDmg = 46 + lv * 10;
+      break;
+    }
+    case 'reincJudgment': rawDmg = (31 + lv * 7) + (state.reincarnations || 0) * (6 + lv * 2); break;
+
+    case 'riskyForesight': drawCards(2); state.player.nextTurnDrawPenalty += 1; break;
+    case 'guardBreaker': {
+      rawDmg = (17 + lv * 4) + (state.enemy.shield > 0 ? (9 + lv * 3) : 0);
+      break;
+    }
+    case 'venomsiphon': {
+      healPlayer((9 + lv * 3) + (state.enemy.poison > 0 ? (5 + lv * 2) : 0));
+      break;
+    }
+    case 'chainOverdrive':
+      rawDmg = (15 + lv * 4) + cCount * (3 + lv);
+      if (cCount >= 3) rawDmg = Math.round(rawDmg * 1.35);
+      break;
+    case 'lastStandEdge':
+      rawDmg = 14 + lv * 4;
+      if (state.player.hp <= state.player.maxHp * 0.35) rawDmg = Math.round(rawDmg * 1.7);
+      break;
+    case 'eternalCycle':
+      gainPlayerShield(12 + lv * 3 + (state.reincarnations || 0) * 3);
+      state.player.nextDrawBonus += 1;
+      break;
+  }
+
+  state.playedThisTurn++;
+  if (rawDmg > 0) {
+    const actual = dealDamageToEnemy(rawDmg, pierceShield);
+    log(`${def.name} で敵に ${actual} ダメージを与えた！`);
+    if (state.enemy.hp === 0 && (card.defId === 'soul' || card.defId === 'soulReaver')) {
+      const orig = state.deck.find(c => c.uid === card.uid);
+      const addBonus = card.defId === 'soulReaver' ? 4 : 5;
+      if (orig) orig.permBonus = (orig.permBonus || 0) + addBonus;
+      log(`魂を吸収した！カードの威力が永続+${addBonus}！`);
+    }
+  } else {
+    log(`${def.name} を使用した！`);
+  }
+  if (!def.exhaust && !card.tempExhaust) state.playedPile.push(card);
+  if (state.enemy.hp <= 0) { onBattleWin(); return; }
+  autoSave();
+  render();
+}
+
+function triggerCounterIfNeeded() {
+  const cDraw = state.player.counterDrawOnHit || 0;
+  state.player.counterDrawOnHit = 0;
+  if (state.player.counterDmg > 0 && state.enemy.hp > 0) {
+    const cDmg = state.player.counterDmg;
+    state.player.counterDmg = 0;
+    const dealt = dealDamageToEnemy(cDmg);
+    let extraMsg = '';
+    if (cDraw > 0) {
+      const drawn = drawCards(cDraw);
+      if (drawn > 0) extraMsg = `＆ ${drawn}枚ドロー`;
+    }
+    log(`🗡️ 反撃発動！敵に ${dealt} ダメージ${extraMsg}！`);
+  }
+}
+
+function applyEnemyHit(atk) {
+  if (state.player.nullify > 0) {
+    state.player.nullify--;
+    playSFX('shield');
+    showPopup('player-zone', '❄️無効化!', '#a6d8ff');
+    return '無敵バリアで無効化！';
+  }
+  const redPct = state.player.enemyAtkReductionPct || 0;
+  const reducedAtk = redPct > 0 ? Math.max(1, Math.round(atk * (1 - redPct / 100))) : atk;
+  const blocked = Math.min(state.player.shield, reducedAtk);
+  state.player.shield -= blocked;
+  const remain = reducedAtk - blocked;
+  state.player.hp = Math.max(0, state.player.hp - remain);
+  if (remain > 0) {
+    playSFX('hurt');
+    triggerShake('main-screen');
+    showPopup('player-zone', `-${remain}`, '#ff7b7b');
+  } else {
+    playSFX('shield');
+    showPopup('player-zone', `🛡防いだ!`, '#8ac6ff');
+  }
+  triggerCounterIfNeeded();
+  return redPct > 0
+    ? `${blocked} 防御 / ${remain} ダメージ（軽減-${redPct}%適用）`
+    : `${blocked} 防御 / ${remain} ダメージ`;
+}
+
+function endTurn() {
+  if (state.playedPile.length > 0) {
+    state.discardPile.push(...state.playedPile);
+    state.playedPile = [];
+  }
+  if (state.enemy.poison > 0) {
+    const pDmg = state.enemy.poison;
+    state.enemy.hp = Math.max(0, state.enemy.hp - pDmg);
+    playSFX('attack');
+    showPopup('enemy-zone', `☠️-${pDmg}`, '#70d6a8');
+    log(`毒ダメージで敵に ${pDmg} ダメージ！`);
+    if (state.enemy.hp <= 0) { onBattleWin(); return; }
+  }
+  state.enemy.shield = 0;
+  const t = state.enemy.intentType;
+  const v = state.enemy.intentVal;
+  if (state.enemy.stun > 0) { state.enemy.stun--; log('敵は気絶していて動けない！'); }
+  else {
+    if (t === 'normal' || t === 'heavy') log(`敵の${t === 'heavy' ? '渾身の強撃' : '攻撃'}！ (${applyEnemyHit(v)})`);
+    else if (t === 'multi') log(`敵の2回連続攻撃！ 1撃目[${applyEnemyHit(v)}] / 2撃目[${applyEnemyHit(v)}]`);
+    else if (t === 'defend') {
+      state.enemy.shield += v;
+      playSFX('shield');
+      showPopup('enemy-zone', `🛡+${v}`, '#8ac6ff');
+      log(`敵は防御態勢をとり、シールド ${v} を展開した！`);
+    }
+    else if (t === 'charge') log('敵は不気味に力を溜めている…！（次ターン超強力攻撃）');
+    else if (t === 'bossCurse') {
+      state.player.manaDebuff = 1;
+      playSFX('hurt');
+      showPopup('player-zone', '🟣呪い(次マナ-1)', '#d2bdf5');
+      log('ボスの「呪いの鎖」！次のターン開始時のマナが -1 される！');
+    } else if (t === 'bossWeak') {
+      state.player.weak = 1;
+      playSFX('hurt');
+      showPopup('player-zone', '🟡虚弱(攻撃25%減)', '#f3d285');
+      log('ボスの「虚弱の波動」！次のターン攻撃ダメージが 25% 減少する！');
+    } else if (t === 'bossRegen') {
+      state.enemy.hp = Math.min(state.enemy.maxHp, state.enemy.hp + v);
+      state.enemy.shield += Math.round(v * 0.6);
+      playSFX('heal');
+      showPopup('enemy-zone', `💚+${v}`, '#70d6a8');
+      log(`ボスの「再生の秘術」！HPを ${v} 回復し、シールドを展開した！`);
+    }
+    rollEnemyIntent(false);
+  }
+  state.player.enemyAtkReductionPct = 0;
+
+  if (state.player.hp <= 0) {
+    alert(`ゲームオーバー！到達階層: ${state.floor}F\n永続強化・コイン・図鑑は保持したまま1Fから再挑戦します。`);
+    state.floor = 1;
+    state.player.hp = state.player.maxHp;
+    startBattle();
+    return;
+  }
+
+  const regenPct = Math.min(MAX_REGEN_PERK, state.perks.regenPct || 0);
+  if (regenPct > 0 && state.player.hp < state.player.maxHp) {
+    const regenAmt = Math.max(1, Math.round(state.player.maxHp * (regenPct / 100)));
+    healPlayer(regenAmt, true);
+  }
+
+  state.player.counterDmg = 0;
+  state.player.counterDrawOnHit = 0;
+  if (state.player.weak > 0 && t !== 'bossWeak') state.player.weak = 0;
+  const keptShield = state.player.nextTurnShieldKeep || 0;
+  state.player.nextTurnShieldKeep = 0;
+  state.player.shield = keptShield + (getDeckAnalysis().styleId === 'equilibrium' ? 4 : 0);
+  state.playedThisTurn = 0;
+  state.player.maxMana = getMaxManaAllowed();
+  state.player.mana = Math.min(MAX_MANA_CAP, Math.max(1, state.player.maxMana - (state.player.manaDebuff || 0)));
+  state.player.manaDebuff = 0;
+
+  const baseTurnDraw = Math.max(1, Math.min(MAX_DRAW_PER_ACTION, 2 + state.perks.draw) - (state.player.nextTurnDrawPenalty || 0));
+  state.player.nextTurnDrawPenalty = 0;
+  drawCards(baseTurnDraw);
+  autoSave();
+  render();
+}
+
+function pickRandomCardIdByRarity(rarityRollType = 'normal') {
+  const poolSource = getEligibleCardIds();
+  const nPool = poolSource.filter(id => CARD_DEFS[id].rarity === 'N');
+  const rPool = poolSource.filter(id => CARD_DEFS[id].rarity === 'R');
+  const srPool = poolSource.filter(id => CARD_DEFS[id].rarity === 'SR');
+  const urPool = poolSource.filter(id => CARD_DEFS[id].rarity === 'UR');
+  const highPool = [...rPool, ...srPool, ...urPool];
+
+  const pickHighTierId = (urChance, srChance) => {
+    const roll = Math.random();
+    if (roll < urChance && urPool.length > 0) {
+      return urPool[Math.floor(Math.random() * urPool.length)];
+    }
+    if (roll < urChance + srChance && srPool.length > 0) {
+      return srPool[Math.floor(Math.random() * srPool.length)];
+    }
+    if (rPool.length > 0) {
+      return rPool[Math.floor(Math.random() * rPool.length)];
+    }
+    return highPool[Math.floor(Math.random() * highPool.length)];
+  };
+
+  if (rarityRollType === 'premium') {
+    if (Math.random() < 0.70 && highPool.length > 0) {
+      return pickHighTierId(0.05, 0.17);
+    }
+    return poolSource[Math.floor(Math.random() * poolSource.length)];
+  }
+  if (rarityRollType === 'reward') {
+    const r = Math.random();
+    if (r < 0.015 && urPool.length > 0) return urPool[Math.floor(Math.random() * urPool.length)];
+    if (r < 0.215 && rPool.length > 0) return rPool[Math.floor(Math.random() * rPool.length)];
+    if (nPool.length > 0) return nPool[Math.floor(Math.random() * nPool.length)];
+    return poolSource[Math.floor(Math.random() * poolSource.length)];
+  }
+  if (Math.random() < 0.24 && highPool.length > 0) {
+    return pickHighTierId(0.033, 0.14);
+  }
+  return poolSource[Math.floor(Math.random() * poolSource.length)];
+}
+
+function grantRandomCardsToPool(count, rollType = 'normal') {
+  const added = [];
+  for (let i = 0; i < count; i++) {
+    const pickedId = pickRandomCardIdByRarity(rollType);
+    const nc = makeCard(pickedId, state.perks.baseLv);
+    state.pool.push(nc);
+    added.push(nc);
+  }
+  return added;
+}
+
+function grantClearRewardCard() {
+  const added = grantRandomCardsToPool(1, 'reward');
+  const newCard = added[0];
+  state.lastRewardCard = {
+    defId: newCard.defId,
+    lv: newCard.lv,
+    floor: state.floor,
+    poolCount: getPoolCountByDefId(newCard.defId)
+  };
+  return newCard;
+}
+
+function dismissRewardBanner() {
+  state.lastRewardCard = null;
+  renderRewardBanner();
+}
+
+function renderRewardBanner() {
+  const banner = document.getElementById('reward-banner');
+  const content = document.getElementById('reward-banner-content');
+  if (!state.lastRewardCard) {
+    banner.classList.remove('active');
+    content.innerHTML = '';
+    return;
+  }
+  const r = state.lastRewardCard;
+  const def = CARD_DEFS[r.defId];
+  banner.classList.add('active');
+  content.innerHTML = `
+    <span>🎁 <b>${r.floor}F クリア入手:</b></span>
+    <span class="reward-mini-card">
+      <span class="rarity-pill rarity-${def.rarity}">${def.rarity}</span>
+      <span>${def.icon} ${def.name}</span>
+      <span style="color:#f3d285;">Lv.${r.lv}</span>
+    </span>
+    <span style="color:#a6b5c8;">（控え所持: ${r.poolCount}枚）</span>
+  `;
+}
+
+function openRewardModal(droppedCard, earnedCoins, clearedFloor) {
+  const poolCount = getPoolCountByDefId(droppedCard.defId);
+  document.getElementById('reward-modal-summary').innerHTML =
+    `<b>${clearedFloor}F</b> 突破！ <b>+${earnedCoins} G</b> と以下のカードを獲得しました（控え所持: <b>${poolCount}枚</b>）。`;
+  const wrap = document.getElementById('reward-modal-card-wrap');
+  wrap.innerHTML = '';
+  wrap.appendChild(createCardElement(droppedCard));
+  document.getElementById('reward-modal').classList.add('active');
+}
+
+function proceedFromRewardModal() {
+  closeModal('reward-modal');
+  startBattle();
+  log(`${state.floor}F 戦闘開始！（初期手札${state.hand.length}枚・上限${MAX_HAND_SIZE}枚・マナ${state.player.mana}/${state.player.maxMana}）`);
+}
+
+function onBattleWin() {
+  const earned = state.enemy.isBoss ? (75 + state.floor * 5) : (15 + state.floor * 2);
+  const clearedFloor = state.floor;
+  state.coins += earned;
+  const dropped = grantClearRewardCard();
+  playSFX('win');
+  if (state.enemy.isBoss) {
+    log(`🎉 ボス撃破！ ${earned} G と「${CARD_DEFS[dropped.defId].name}」を獲得！`);
+    autoSave();
+    render();
+    openBossModal(dropped);
+    return;
+  }
+  state.floor++;
+  state.player.hp = Math.min(state.player.maxHp, state.player.hp + Math.round(state.player.maxHp * 0.15));
+  autoSave();
+  render();
+  openRewardModal(dropped, earned, clearedFloor);
+}
+
+function consumePoolForLevelUp(card) {
+  const defName = CARD_DEFS[card.defId].name;
+  if (isCardMaxLv(card.defId, card.lv)) {
+    log(`${defName} は最大レベル（Lv.${card.lv}）に達しています。`);
+    return false;
+  }
+  const req = getLevelReq(card.lv);
+  const ownedInPool = getPoolCountByDefId(card.defId);
+  if (ownedInPool < req) {
+    log(`⚠️ 控えの「${defName}」が足りません（現在 ${ownedInPool} / 必要 ${req} 枚）。`);
+    return false;
+  }
+  let removed = 0;
+  for (let i = state.pool.length - 1; i >= 0 && removed < req; i--) {
+    if (state.pool[i].defId === card.defId) {
+      state.pool.splice(i, 1);
+      removed++;
+    }
+  }
+  card.lv++;
+  playSFX('heal');
+  autoSave();
+  render();
+  log(`✨ 「${defName}」が Lv.${card.lv} にレベルアップしました！（控えを ${req} 枚消費）`);
+  return true;
+}
+
+function openShopModal() {
+  document.getElementById('shop-coin-text').textContent = state.coins;
+  document.getElementById('shop-modal').classList.add('active');
+}
+
+function rollGacha(type, count) {
+  const unit = (type === 'premium') ? 80 : 30;
+  const total = (count === 10) ? unit * 9 : unit;
+  if (state.coins < total) { alert(`コインが足りません！（必要: ${total} G / 所持: ${state.coins} G）`); return; }
+
+  state.coins -= total;
+  playSFX('gacha');
+  const res = grantRandomCardsToPool(count, type);
+  autoSave();
+  render();
+  document.getElementById('shop-coin-text').textContent = state.coins;
+  document.getElementById('gacha-result-area').innerHTML = `<h3 style="color:#f3d285; font-size:0.95rem;">✨ ガチャ結果（${count}枚を控えプールに獲得！）</h3><div class="grid-cards" id="gacha-cards-grid"></div>`;
+  const grid = document.getElementById('gacha-cards-grid');
+  res.forEach(c => grid.appendChild(createCardElement(c)));
+}
+
+function getCardSearchText(card) {
+  const def = CARD_DEFS[card.defId];
+  if (!def) return '';
+  const plainDesc = def.desc(card.lv || 0, state.playedThisTurn || 0, card.permBonus || 0).replace(/<[^>]+>/g, '');
+  return `${def.name} ${def.rarity} ${def.type} ${plainDesc}`.toLowerCase();
+}
+
+function sortCardEntries(entries, sortMode) {
+  const copy = entries.slice();
+  copy.sort((a, b) => {
+    const defA = CARD_DEFS[a.card.defId];
+    const defB = CARD_DEFS[b.card.defId];
+    const rA = RARITY_RANK[defA?.rarity] || 0;
+    const rB = RARITY_RANK[defB?.rarity] || 0;
+    if (sortMode === 'rarity_desc') {
+      if (rB !== rA) return rB - rA;
+      if ((defA?.cost ?? 99) !== (defB?.cost ?? 99)) return (defA?.cost ?? 99) - (defB?.cost ?? 99);
+      return a.origIdx - b.origIdx;
+    }
+    if (sortMode === 'rarity_asc') {
+      if (rA !== rB) return rA - rB;
+      if ((defA?.cost ?? 99) !== (defB?.cost ?? 99)) return (defA?.cost ?? 99) - (defB?.cost ?? 99);
+      return a.origIdx - b.origIdx;
+    }
+    if (sortMode === 'cost_asc') {
+      if ((defA?.cost ?? 99) !== (defB?.cost ?? 99)) return (defA?.cost ?? 99) - (defB?.cost ?? 99);
+      if (rB !== rA) return rB - rA;
+      return a.origIdx - b.origIdx;
+    }
+    if (sortMode === 'lv_desc') {
+      if ((b.card.lv || 0) !== (a.card.lv || 0)) return (b.card.lv || 0) - (a.card.lv || 0);
+      if (rB !== rA) return rB - rA;
+      return a.origIdx - b.origIdx;
+    }
+    return a.origIdx - b.origIdx;
+  });
+  return copy;
+}
+
+function openCatalogModal() {
+  renderCatalogGrid();
+  document.getElementById('catalog-modal').classList.add('active');
+}
+
+function renderCatalogGrid() {
+  const all = Object.keys(CARD_DEFS);
+  const pct = Math.round((state.discovered.length / all.length) * 100);
+  document.getElementById('catalog-summary-text').textContent = `${state.discovered.length} / ${all.length} 種類 (${pct}%)`;
+
+  const q = (document.getElementById('catalog-search')?.value || '').trim().toLowerCase();
+  const rarityFilter = document.getElementById('catalog-rarity-filter')?.value || 'ALL';
+  const sortMode = document.getElementById('catalog-sort')?.value || 'rarity_desc';
+
+  let entries = all.map((id, idx) => ({
+    card: { uid: 0, defId: id, lv: 0 },
+    discovered: state.discovered.includes(id),
+    origIdx: idx
+  }));
+
+  if (rarityFilter !== 'ALL') {
+    entries = entries.filter(e => CARD_DEFS[e.card.defId].rarity === rarityFilter);
+  }
+  if (q) {
+    entries = entries.filter(e => e.discovered && getCardSearchText(e.card).includes(q));
+  }
+  entries = sortCardEntries(entries, sortMode);
+
+  const grid = document.getElementById('catalog-grid');
+  grid.innerHTML = '';
+  entries.forEach(e => {
+    if (e.discovered) grid.appendChild(createCardElement(e.card));
+    else {
+      const unk = document.createElement('div');
+      unk.className = 'card undiscovered';
+      unk.innerHTML = `<div class="card-header"><div class="card-cost">?</div><div class="card-lv">未発見</div></div><div class="card-title">？？？</div><div class="card-art"><span style="font-size:1.5rem;">❓</span></div><div class="card-desc">クリア報酬やガチャで入手すると図鑑に登録されます。</div><div class="card-tag"></div>`;
+      grid.appendChild(unk);
+    }
+  });
+}
+
+function openBossModal(droppedCard = null) {
+  clampPerks();
+  document.getElementById('boss-modal-title').textContent = `🏆 ${state.floor}階層ボス撃破！`;
+  document.getElementById('endless-btn').textContent = `🔥 エンドレスへ進む（${state.floor + 1}F〜）`;
+  document.getElementById('boss-next-step').style.display = 'none';
+
+  const rewardBox = document.getElementById('boss-reward-card-box');
+  rewardBox.innerHTML = '';
+  if (droppedCard) {
+    rewardBox.innerHTML = `<div style="font-size:0.86rem; font-weight:700; color:#f3d285; margin-bottom:6px;">🎁 ボス撃破報酬カードを獲得：</div><div style="max-width:170px;"></div>`;
+    rewardBox.lastChild.appendChild(createCardElement(droppedCard));
+  }
+
+  const choices = document.getElementById('perk-choices');
+  choices.innerHTML = '';
+  const candidateOpts = [
+    { key:'maxHp', label:'💖 最大HP +40 & 全回復', capped: false },
+    { key:'regenPct', label:`🌿 毎ターンHP回復 +1% (現在 ${state.perks.regenPct}% / 上限${MAX_REGEN_PERK}%)`, capped: state.perks.regenPct >= MAX_REGEN_PERK },
+    { key:'mana', label:`💎 初期マナ上限 +1 & 全回復 (現在 ${getMaxManaAllowed()}/${MAX_MANA_CAP})`, capped: state.perks.mana >= MAX_MANA_PERK || getMaxManaAllowed() >= MAX_MANA_CAP },
+    { key:'draw', label:`🃏 毎ターンドロー +1 (強化 ${state.perks.draw}/${MAX_DRAW_PERK})`, capped: state.perks.draw >= MAX_DRAW_PERK },
+    { key:'randomCards', label:'🎴 ランダムなカード2枚入手（控え）', capped: false },
+    { key:'atkMult', label:`⚔️ 攻撃 +0.1倍 (現在 ${(1 + state.perks.atkMult * 0.1).toFixed(1)}倍)`, capped: false },
+    { key:'baseLv', label:`📈 全カード初期Lv +1 (強化 ${state.perks.baseLv}/${MAX_BASE_LV_PERK})`, capped: state.perks.baseLv >= MAX_BASE_LV_PERK }
+  ].filter(o => !o.capped);
+
+  candidateOpts.forEach(opt => {
+    const b = document.createElement('button');
+    b.className = 'btn btn-primary';
+    b.textContent = opt.label;
+    b.onclick = () => {
+      if (opt.key === 'maxHp') {
+        state.perks.maxHp++;
+        state.player.maxHp += 40;
+        state.player.hp = state.player.maxHp;
+      } else if (opt.key === 'regenPct') {
+        state.perks.regenPct = Math.min(MAX_REGEN_PERK, state.perks.regenPct + 1);
+      } else if (opt.key === 'mana') {
+        state.perks.mana = Math.min(MAX_MANA_PERK, state.perks.mana + 1);
+        state.player.maxMana = getMaxManaAllowed();
+        state.player.mana = state.player.maxMana;
+      } else if (opt.key === 'draw') {
+        state.perks.draw = Math.min(MAX_DRAW_PERK, state.perks.draw + 1);
+      } else if (opt.key === 'randomCards') {
+        const added = grantRandomCardsToPool(2, 'normal');
+        log(`🎴 ランダムに「${added.map(c => CARD_DEFS[c.defId].name).join('」「')}」を控えに入手！`);
+      } else if (opt.key === 'atkMult') {
+        state.perks.atkMult++;
+      } else if (opt.key === 'baseLv') {
+        state.perks.baseLv = Math.min(MAX_BASE_LV_PERK, state.perks.baseLv + 1);
+        state.deck.forEach(c => c.lv = Math.min(getCardMaxLv(c.defId), c.lv + 1));
+      }
+      clampPerks();
+      playSFX('heal');
+      autoSave();
+      render();
+      choices.innerHTML = `<p style="color:#f3d285; font-weight:700;">「${opt.label}」を獲得しました！</p>`;
+      document.getElementById('boss-next-step').style.display = 'block';
+    };
+    choices.appendChild(b);
+  });
+  document.getElementById('boss-modal').classList.add('active');
+}
+
+function continueEndless() {
+  closeModal('boss-modal');
+  const dropped = grantClearRewardCard();
+  state.floor++;
+  state.player.hp = Math.min(state.player.maxHp, state.player.hp + Math.round(state.player.maxHp * 0.15));
+  autoSave();
+  startBattle();
+  log(`🔥 エンドレス突入！${state.floor}F へ進行（「${CARD_DEFS[dropped.defId].name}」を獲得）。`);
+}
+function doReincarnate() { closeModal('boss-modal'); initGame(true); }
+
+function sellPoolCard(poolIdx) {
+  const card = state.pool[poolIdx];
+  if (!card) return;
+  const price = CARD_DEFS[card.defId].sellPrice || 5;
+  state.pool.splice(poolIdx, 1);
+  state.coins += price;
+  playSFX('heal');
+  autoSave();
+  openDeckModal();
+  render();
+  log(`💰 ${CARD_DEFS[card.defId].name} を売却し +${price} G 獲得！`);
+}
+
+function sellAllCommonPool() {
+  let gain = 0;
+  let sold = 0;
+  state.pool = state.pool.filter(card => {
+    const def = CARD_DEFS[card.defId];
+    if (def.rarity === 'N' || def.rarity === 'R') {
+      gain += def.sellPrice || 5;
+      sold++;
+      return false;
+    }
+    return true;
+  });
+  if (sold === 0) {
+    log('売却対象のN/Rカードが控えにありません。');
+    return;
+  }
+  state.coins += gain;
+  playSFX('heal');
+  autoSave();
+  openDeckModal();
+  render();
+  log(`💰 N/Rカード ${sold} 枚を売却し +${gain} G 獲得！`);
+}
+
+function resetDeckFilters() {
+  document.getElementById('deck-search').value = '';
+  document.getElementById('deck-rarity-filter').value = 'ALL';
+  document.getElementById('deck-sort').value = 'rarity_desc';
+  renderDeckModalLists();
+}
+
+function openDeckModal() {
+  document.getElementById('modal-deck-count').textContent = state.deck.length;
+  document.getElementById('modal-pool-count').textContent = state.pool.length;
+  const an = getDeckAnalysis();
+  document.getElementById('deck-style-banner').innerHTML = `<b>現在のスタイル: ${an.styleName}</b> （攻撃: <b>${an.atkCount}枚</b> / 防御・スキル: <b>${an.supCount}枚</b> / 重複: <b>${an.noDuplicates ? 'なし' : 'あり'}</b>）<br><span style="color:#8ac6ff;">効果: ${an.styleDesc}</span>`;
+  renderDeckModalLists();
+  document.getElementById('deck-modal').classList.add('active');
+}
+
+function renderDeckModalLists() {
+  document.getElementById('modal-deck-count').textContent = state.deck.length;
+  document.getElementById('modal-pool-count').textContent = state.pool.length;
+
+  const q = (document.getElementById('deck-search')?.value || '').trim().toLowerCase();
+  const rarityFilter = document.getElementById('deck-rarity-filter')?.value || 'ALL';
+  const sortMode = document.getElementById('deck-sort')?.value || 'rarity_desc';
+
+  const filterAndSort = (list) => {
+    let entries = list.map((c, idx) => ({ card: c, origIdx: idx }));
+    if (rarityFilter !== 'ALL') {
+      entries = entries.filter(e => CARD_DEFS[e.card.defId]?.rarity === rarityFilter);
+    }
+    if (q) {
+      entries = entries.filter(e => getCardSearchText(e.card).includes(q));
+    }
+    return sortCardEntries(entries, sortMode);
+  };
+
+  const curBox = document.getElementById('current-deck-list');
+  curBox.innerHTML = '';
+  filterAndSort(state.deck).forEach(({ card: c, origIdx: idx }) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'deck-item-wrap';
+    const maxLv = isCardMaxLv(c.defId, c.lv);
+    const req = getLevelReq(c.lv);
+    const have = getPoolCountByDefId(c.defId);
+    wrap.appendChild(createCardElement(c, null, maxLv ? 'MAX' : `${have}/${req}枚`));
+
+    if (!maxLv) {
+      const fb = document.createElement('button');
+      fb.className = 'btn btn-warn';
+      fb.textContent = `♻ 強化 (${have}/${req}枚)`;
+      fb.disabled = have < req;
+      fb.onclick = () => {
+        if (consumePoolForLevelUp(c)) openDeckModal();
+      };
+      wrap.appendChild(fb);
+    }
+
+    const btn = document.createElement('button');
+    btn.className = 'btn btn-danger';
+    btn.textContent = 'デッキから外す';
+    btn.disabled = state.deck.length <= MIN_DECK_SIZE;
+    btn.onclick = () => { state.pool.push(state.deck.splice(idx, 1)[0]); autoSave(); openDeckModal(); render(); };
+    wrap.appendChild(btn);
+    curBox.appendChild(wrap);
+  });
+
+  const poolBox = document.getElementById('pool-card-list');
+  poolBox.innerHTML = '';
+  filterAndSort(state.pool).forEach(({ card: c, origIdx: idx }) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'deck-item-wrap';
+    wrap.appendChild(createCardElement(c));
+    const btn = document.createElement('button');
+    btn.className = 'btn btn-primary';
+    btn.textContent = 'デッキに入れる';
+    btn.onclick = () => { state.deck.push(state.pool.splice(idx, 1)[0]); autoSave(); openDeckModal(); render(); };
+    wrap.appendChild(btn);
+
+    const sellBtn = document.createElement('button');
+    sellBtn.className = 'btn';
+    sellBtn.textContent = `売却 (+${CARD_DEFS[c.defId].sellPrice || 5}G)`;
+    sellBtn.onclick = () => sellPoolCard(idx);
+    wrap.appendChild(sellBtn);
+
+    poolBox.appendChild(wrap);
+  });
+}
+
+function openPerksModal() {
+  const p = state.perks;
+  const an = getDeckAnalysis();
+  document.getElementById('perks-summary').innerHTML = `・転生回数: <b>${state.reincarnations}回</b> / 所持コイン: <b>${state.coins} G</b><br>・初期手札: <b>${INITIAL_HAND_SIZE}枚</b> / 手札上限: <b>${MAX_HAND_SIZE}枚</b> / マナ上限: <b>${MAX_MANA_CAP}</b> / ドロー系上限: <b>Lv.${DRAW_CARD_MAX_LV}</b><br>・最大HP強化: <b>+${p.maxHp * 40}</b><br>・毎ターンHP回復: <b>+${Math.min(MAX_REGEN_PERK, p.regenPct || 0)}% / ${MAX_REGEN_PERK}%</b><br>・初期マナ上限: <b>${getMaxManaAllowed()} / ${MAX_MANA_CAP}</b> (+${p.mana})<br>・毎ターンドロー強化: <b>+${p.draw} / ${MAX_DRAW_PERK}</b>（1回上限3枚）<br>・攻撃倍率強化: <b>${(1 + (p.atkMult || 0) * 0.1).toFixed(1)}倍</b> (+${((p.atkMult || 0) * 0.1).toFixed(1)}倍)<br>・初期Lv強化: <b>+${p.baseLv} / ${MAX_BASE_LV_PERK}</b><br>・現在のデッキスタイル: <b>${an.styleName}</b> (${an.styleDesc})`;
+  document.getElementById('perks-modal').classList.add('active');
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+function log(msg) { document.getElementById('log').textContent = msg; }
+
+function createCardElement(card, onClick, progressText = '') {
+  const def = CARD_DEFS[card.defId];
+  if (!def) return document.createElement('div');
+  const cost = card.tempCost !== undefined ? card.tempCost : def.cost;
+  const lvLabel = isCardMaxLv(card.defId, card.lv)
+    ? `Lv.${card.lv} MAX`
+    : (card.lv > 0 ? `+${card.lv}` : 'Lv.0');
+  const div = document.createElement('div');
+  div.className = `card type-${def.type} ${def.rarity === 'UR' ? 'rarity-ur' : ''} ${(def.exhaust || card.tempExhaust) ? 'exhaust-card' : ''}`;
+  const progHtml = progressText ? `<div class="card-progress">${progressText}</div>` : '';
+  div.innerHTML = `<div class="card-header"><div class="card-cost">${cost}</div><div class="card-lv"><span class="rarity-pill rarity-${def.rarity}">${def.rarity}</span> ${lvLabel}</div></div><div class="card-art">${getCardArtSVG(def)}</div><div class="card-title">${def.name}</div><div class="card-desc">${def.desc(card.lv, state.playedThisTurn, card.permBonus)}</div><div class="card-tag">${(def.exhaust || card.tempExhaust) ? '★消滅' : ''}</div>${progHtml}`;
+  if (onClick) div.onclick = onClick;
+  return div;
+}
+
+function render() {
+  const an = getDeckAnalysis();
+  const rate = Math.round((state.discovered.length / Object.keys(CARD_DEFS).length) * 100);
+  document.getElementById('floor-display').textContent = `階層: ${state.floor}F ${state.floor > 10 ? '(エンドレス)' : ''}`;
+  document.getElementById('reinc-display').textContent = `転生: ${state.reincarnations}回`;
+  document.getElementById('coin-display').textContent = `💰 ${state.coins} G`;
+  document.getElementById('style-display').textContent = `${an.styleName} (攻${an.atkCount}:補${an.supCount})`;
+  document.getElementById('chain-display').textContent = `使用数: ${state.playedThisTurn}`;
+  document.getElementById('hand-count-display').textContent = `手札: ${state.hand.length}/${MAX_HAND_SIZE}`;
+  document.getElementById('deck-count-display').textContent = `山札: ${state.drawPile.length} / 捨札: ${state.discardPile.length}`;
+  document.getElementById('deck-size-btn').textContent = state.deck.length;
+  document.getElementById('catalog-rate-btn').textContent = rate;
+
+  renderRewardBanner();
+
+  const eZone = document.getElementById('enemy-zone');
+  eZone.className = `enemy-zone ${state.enemy.isBoss ? 'boss' : ''}`;
+  document.getElementById('enemy-name').textContent = state.enemy.name;
+  document.getElementById('enemy-art').innerHTML = getEnemyArtSVG(state.enemy);
+  document.getElementById('enemy-hp-bar').style.width = `${Math.max(0, (state.enemy.hp / state.enemy.maxHp) * 100)}%`;
+  document.getElementById('enemy-hp-text').textContent = `${state.enemy.hp} / ${state.enemy.maxHp}`;
+
+  const intentEl = document.getElementById('enemy-intent');
+  intentEl.className = 'intent';
+  if (state.enemy.stun > 0) intentEl.textContent = '次の行動: 💫 気絶中';
+  else {
+    const t = state.enemy.intentType;
+    const v = state.enemy.intentVal;
+    if (t === 'normal') intentEl.textContent = `次の行動: ⚔️ 攻撃 ${v}`;
+    else if (t === 'multi') intentEl.textContent = `次の行動: ⚡ 連続攻撃 ${v} × 2回`;
+    else if (t === 'defend') intentEl.textContent = `次の行動: 🛡️ シールド展開 (+${v})`;
+    else if (t === 'charge') { intentEl.textContent = '次の行動: 🔥 力を溜めている…'; intentEl.classList.add('heavy'); }
+    else if (t === 'heavy') { intentEl.textContent = `次の行動: 💥 渾身の強撃 ${v}！`; intentEl.classList.add('heavy'); }
+    else if (t === 'bossCurse') { intentEl.textContent = '次の行動: 🟣 呪いの鎖（次マナ-1）'; intentEl.classList.add('heavy'); }
+    else if (t === 'bossWeak') { intentEl.textContent = '次の行動: 🟡 虚弱の波動（攻撃25%減）'; intentEl.classList.add('heavy'); }
+    else if (t === 'bossRegen') { intentEl.textContent = `次の行動: 💚 再生の秘術（HP回復+${v}）`; }
+  }
+
+  const eStatus = document.getElementById('enemy-status');
+  eStatus.innerHTML = '';
+  if (state.enemy.shield > 0) eStatus.innerHTML += `<span class="status-tag" style="background:#2d5a88;">🛡️ シールド ${state.enemy.shield}</span>`;
+  if (state.enemy.poison > 0) eStatus.innerHTML += `<span class="status-tag" style="background:#2d6652;">☠️ 毒 ${state.enemy.poison}</span>`;
+  if (state.enemy.stun > 0) eStatus.innerHTML += `<span class="status-tag" style="background:#735724;">💫 気絶 ${state.enemy.stun}</span>`;
+
+  const dispMaxMana = Math.min(MAX_MANA_CAP, state.player.maxMana || 3);
+  const dispMana = Math.min(MAX_MANA_CAP, state.player.mana || 0);
+  document.getElementById('mana-display').textContent = `${dispMana}/${dispMaxMana}`;
+  document.getElementById('player-shield-text').textContent = `シールド: ${state.player.shield}`;
+  document.getElementById('player-hp-bar').style.width = `${Math.max(0, (state.player.hp / state.player.maxHp) * 100)}%`;
+  document.getElementById('player-hp-text').textContent = `${state.player.hp} / ${state.player.maxHp}`;
+
+  const pStatus = document.getElementById('player-status');
+  pStatus.innerHTML = '';
+  if ((state.perks.regenPct || 0) > 0) pStatus.innerHTML += `<span class="status-tag" style="background:#2d6652;">🌿 再生 ${Math.min(MAX_REGEN_PERK, state.perks.regenPct)}%</span>`;
+  if ((state.perks.atkMult || 0) > 0) pStatus.innerHTML += `<span class="status-tag" style="background:#7c2d12;">⚔️ 攻撃${(1 + state.perks.atkMult * 0.1).toFixed(1)}倍</span>`;
+  if ((state.player.nextTurnShieldKeep || 0) > 0) pStatus.innerHTML += `<span class="status-tag" style="background:#2d5a88;">🏰 残留盾 +${state.player.nextTurnShieldKeep}</span>`;
+  if (state.player.enemyAtkReductionPct > 0) pStatus.innerHTML += `<span class="status-tag" style="background:#735724;">🦁 敵攻撃-${state.player.enemyAtkReductionPct}%</span>`;
+  if (state.player.nextDrawBonus > 0) pStatus.innerHTML += `<span class="status-tag" style="background:#25639e;">📌 次ドロー+${state.player.nextDrawBonus}</span>`;
+  if (state.player.nextTurnDrawPenalty > 0) pStatus.innerHTML += `<span class="status-tag" style="background:#7c2d12;">⏳ 次ターン抽-${state.player.nextTurnDrawPenalty}</span>`;
+  if (state.player.counterDmg > 0) {
+    const drawTxt = (state.player.counterDrawOnHit || 0) > 0 ? `＆抽+${state.player.counterDrawOnHit}` : '';
+    pStatus.innerHTML += `<span class="status-tag" style="background:#7c3aed;">🗡️ 反撃 ${state.player.counterDmg}${drawTxt}</span>`;
+  }
+  if (state.player.weak > 0) pStatus.innerHTML += `<span class="status-tag" style="background:#735724;">🟡 虚弱中(攻撃-25%)</span>`;
+  if (state.player.nullify > 0) pStatus.innerHTML += `<span class="status-tag" style="background:#2d5a88;">❄️ 無敵バリア ${state.player.nullify}回</span>`;
+  if (an.isHighlander) pStatus.innerHTML += `<span class="status-tag" style="background:#554275;">👑 均衡ハイランダー有効</span>`;
+
+  const handArea = document.getElementById('hand-area');
+  handArea.innerHTML = '';
+  state.hand.forEach((c, idx) => {
+    const el = createCardElement(c, () => playCard(idx));
+    const cost = c.tempCost !== undefined ? c.tempCost : CARD_DEFS[c.defId].cost;
+    if (state.player.mana < cost) el.classList.add('unplayable');
+    handArea.appendChild(el);
+  });
+}
+
+if (loadSaveData()) { render(); log('💾 セーブデータから再開しました！'); }
+else { initGame(false); }
+</script>
+</body>
+</html>
